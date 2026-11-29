@@ -134,6 +134,10 @@ describe('htmlToText', () => {
     expect(htmlToText('<p>Hi &#99999999; &#x110000; there</p>')).toBe('Hi � � there')
     expect(htmlToText('<p>caf&#233; &#x2603;</p>')).toBe('café ☃')
   })
+
+  it('collapses NBSP, spaces and tabs into one space', () => {
+    expect(htmlToText('<p>a&nbsp; \t b</p>')).toBe('a b')
+  })
 })
 
 describe('parseMessage reply target', () => {
