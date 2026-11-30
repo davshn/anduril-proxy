@@ -38,6 +38,8 @@ npm run format:check
 
 `npm run format` fixes what `format:check` reports. The CI workflow (`.github/workflows/ci.yml`) runs all five on every pull request and push to `main`.
 
+Workflow actions are pinned by full commit SHA, with the version tag in a trailing comment (`uses: actions/checkout@<sha> # vX.Y.Z`). Never pin by tag or branch. Dependabot (`.github/dependabot.yml`) opens one grouped pull request a month that bumps the SHA and its comment together.
+
 ESLint lives in `tools/eslint`, a separate package with its own lockfile, because typescript-eslint does not support TypeScript 7 yet: there it runs on TypeScript 6, while the app keeps TypeScript 7. `npm install` installs it through the root `postinstall` script.
 
 The Supabase policy tests (`npx supabase db start`, then `npx supabase test db`) need Docker and run against a local database, never the owner's project.
