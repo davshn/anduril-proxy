@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { AuthClient, SessionStorage, SharedConfig } from '../app/sharedAuth'
 
 /**
- * Supabase's client for the main process: PKCE, the session kept in Narsil's encrypted
+ * Supabase's client for the main process: PKCE, the session kept in Anduril's encrypted
  * storage, and no URL detection, which only applies inside a browser page.
  */
 export function makeSupabaseAuth(config: SharedConfig, storage: SessionStorage): AuthClient {

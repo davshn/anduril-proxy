@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { NarsilService, type NarsilEvents } from '../src/main/app/narsilService'
+import { AndurilService, type AndurilEvents } from '../src/main/app/andurilService'
 import { AccountRegistry, type SecretStore } from '../src/main/app/accounts'
 import { parseMessage, type ParsedEmail } from '../src/main/domain/email'
 import { ReconnectRequiredError, type AccountConnection, type AddedAccount, type ProviderAuth } from '../src/main/app/ports'
@@ -204,7 +204,7 @@ class FakeProvider implements ProviderAuth {
           box.ruleCalls.push(`create:${rule.name}`)
           await box.createRule(rule)
           if (box.createError) throw box.createError
-          const created: ServerRule = { ...rule, id: `s${box.serverRules.length + 1}`, accountId, managedByNarsil: true }
+          const created: ServerRule = { ...rule, id: `s${box.serverRules.length + 1}`, accountId, managedByAnduril: true }
           box.serverRules = [...box.serverRules, created]
           return created
         },
@@ -240,11 +240,11 @@ function makeRepo(rules: Rule[] = []) {
 }
 
 interface Setup {
-  service: NarsilService
+  service: AndurilService
   google: FakeProvider
   microsoft: FakeProvider
   registry: AccountRegistry
-  events: { [K in keyof NarsilEvents]: ReturnType<typeof vi.fn> }
+  events: { [K in keyof AndurilEvents]: ReturnType<typeof vi.fn> }
 }
 
 interface ServiceOptions {
@@ -277,7 +277,7 @@ async function makeService(options: ServiceOptions = {}): Promise<Setup> {
     serverRulesChanged: vi.fn(),
     newEmails: vi.fn()
   }
-  const service = new NarsilService({
+  const service = new AndurilService({
     store,
     events,
     rules: options.repo ?? makeRepo(),
@@ -295,7 +295,7 @@ beforeEach(() => {
   fake.triage.mockReset()
 })
 
-describe('NarsilService inbox polling', () => {
+describe('AndurilService inbox polling', () => {
   it('keeps processing the inbox when one email cannot be parsed', async () => {
     const { service, google } = await makeService()
     const box = google.box('g1')
@@ -339,7 +339,7 @@ describe('NarsilService inbox polling', () => {
   })
 })
 
-describe('NarsilService with several accounts', () => {
+describe('AndurilService with several accounts', () => {
   it('merges the inboxes of two Google accounts with distinct keys', async () => {
     const { service, google } = await makeService({ accounts: [ANA, BETO] })
     google.box('g1').ids = ['m1']
@@ -545,7 +545,7 @@ describe('NarsilService with several accounts', () => {
   })
 })
 
-describe('NarsilService startup errors', () => {
+describe('AndurilService startup errors', () => {
   it('clears the migration error once a later start migrates successfully', async () => {
     let fail = true
     const { service } = await makeService({
@@ -598,7 +598,7 @@ const promoRule: Rule = {
   conditions: { from: 'shop.example', subject: '', body: '' }
 }
 
-describe('NarsilService rules', () => {
+describe('AndurilService rules', () => {
   it('applies a matching rule to a new email instead of listing or triaging it', async () => {
     const { service, google } = await makeService({ repo: makeRepo([promoRule]) })
     const box = google.box('g1')
@@ -708,8 +708,8 @@ function deferred<T>() {
 const announcedKeys = (events: Setup['events']): string[][] =>
   events.newEmails.mock.calls.map((call) => (call[0] as Array<{ key: string }>).map((i) => i.key))
 
-describe('NarsilService change check', () => {
-  let running: NarsilService | null = null
+describe('AndurilService change check', () => {
+  let running: AndurilService | null = null
 
   async function startWithTimers(options: ServiceOptions = {}): Promise<Setup> {
     const setup = await makeService(options)
@@ -871,7 +871,7 @@ describe('NarsilService change check', () => {
   })
 })
 
-describe('NarsilService new-email notifications', () => {
+describe('AndurilService new-email notifications', () => {
   it('does not announce the emails already unread on the first load', async () => {
     const { service, google, events } = await makeService()
     google.box('g1').ids = ['a']
@@ -1013,7 +1013,7 @@ describe('NarsilService new-email notifications', () => {
   })
 })
 
-describe('NarsilService folders', () => {
+describe('AndurilService folders', () => {
   it('moves an email to a folder through the account that holds it and drops it from the list', async () => {
     const { service, google } = await makeService({ accounts: [ANA, BETO] })
     google.box('g1').ids = ['m1']
@@ -1063,7 +1063,7 @@ describe('NarsilService folders', () => {
   })
 })
 
-describe('NarsilService inbox settings', () => {
+describe('AndurilService inbox settings', () => {
   it('lists each account with its own settings, the defaults when none were saved', async () => {
     const wide: Account = { ...BETO, settings: { includeCategories: true, windowDays: 7 } }
     const { service, google } = await makeService({ accounts: [ANA, wide] })
@@ -1116,7 +1116,7 @@ describe('NarsilService inbox settings', () => {
   })
 })
 
-describe('NarsilService save rules', () => {
+describe('AndurilService save rules', () => {
   const conditions = { from: 'banco.example', subject: '', body: '' }
 
   it('archives with an old save rule that has no folder', async () => {
@@ -1177,12 +1177,12 @@ describe('NarsilService save rules', () => {
   })
 })
 
-describe('NarsilService server rules', () => {
+describe('AndurilService server rules', () => {
   const shop = { from: 'shop.example', subject: '', body: '' }
 
   it('lists the rules of every account, and creates a rule only on the account it names', async () => {
     const { service, google, events } = await makeService({ accounts: [ANA, BETO] })
-    google.box('g1').serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByNarsil: true }]
+    google.box('g1').serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByAnduril: true }]
     await service.loadServerRules()
     expect(service.serverRules().map((a) => [a.accountId, a.rules.map((r) => r.id), a.loaded])).toEqual([
       ['g1', ['f1'], true],
@@ -1205,7 +1205,7 @@ describe('NarsilService server rules', () => {
   it('edits a rule by creating the new one, then removing the old one', async () => {
     const { service, google } = await makeService()
     const box = google.box('g1')
-    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'Vieja', conditions: shop, action: 'archive', managedByNarsil: true }]
+    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'Vieja', conditions: shop, action: 'archive', managedByAnduril: true }]
     await service.loadServerRules()
 
     await service.saveServerRule({ id: 'f1', accountId: 'g1', name: 'Nueva', conditions: shop, action: 'delete' })
@@ -1218,7 +1218,7 @@ describe('NarsilService server rules', () => {
   it('keeps the old rule when an edit cannot create the new one', async () => {
     const { service, google } = await makeService()
     const box = google.box('g1')
-    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'Vieja', conditions: shop, action: 'archive', managedByNarsil: true }]
+    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'Vieja', conditions: shop, action: 'archive', managedByAnduril: true }]
     await service.loadServerRules()
     box.createError = new Error('Label not found')
 
@@ -1234,7 +1234,7 @@ describe('NarsilService server rules', () => {
   it('reports an edit whose old rule could not be removed after the new one was created', async () => {
     const { service, google } = await makeService()
     const box = google.box('g1')
-    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'Vieja', conditions: shop, action: 'archive', managedByNarsil: true }]
+    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'Vieja', conditions: shop, action: 'archive', managedByAnduril: true }]
     await service.loadServerRules()
     box.removeRule.mockRejectedValueOnce(new Error('Backend Error'))
 
@@ -1246,14 +1246,14 @@ describe('NarsilService server rules', () => {
     expect(service.serverRules()[0]?.rules.map((r) => r.name)).toEqual(['Vieja', 'Nueva'])
   })
 
-  it('refuses to edit a rule made outside Narsil, which can only be deleted', async () => {
+  it('refuses to edit a rule made outside Anduril, which can only be deleted', async () => {
     const { service, google } = await makeService()
     const box = google.box('g1')
-    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByNarsil: false }]
+    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByAnduril: false }]
     await service.loadServerRules()
 
     await expect(service.saveServerRule({ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive' })).rejects.toThrow(
-      'Esta regla se creó fuera de Narsil y no se puede editar aquí; solo se puede borrar.'
+      'Esta regla se creó fuera de Anduril y no se puede editar aquí; solo se puede borrar.'
     )
     expect(box.ruleCalls).toEqual([])
   })
@@ -1266,7 +1266,7 @@ describe('NarsilService server rules', () => {
     fake.triage.mockResolvedValue(TRIAGE)
     await service.refresh()
     box.serverRules = [
-      { id: 'f1', accountId: 'g1', name: 'Apagada', conditions: shop, action: 'archive', enabled: false, managedByNarsil: true }
+      { id: 'f1', accountId: 'g1', name: 'Apagada', conditions: shop, action: 'archive', enabled: false, managedByAnduril: true }
     ]
     await service.loadServerRules()
 
@@ -1324,7 +1324,7 @@ describe('NarsilService server rules', () => {
 
   it('deletes a rule on its account', async () => {
     const { service, google } = await makeService()
-    google.box('g1').serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByNarsil: false }]
+    google.box('g1').serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByAnduril: false }]
 
     await service.deleteServerRule('g1', 'f1')
 
@@ -1429,7 +1429,7 @@ describe('NarsilService server rules', () => {
     await service.loadServerRules()
     google.reconnect.mockImplementation(async () => {
       box.rulesError = null
-      box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByNarsil: true }]
+      box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByAnduril: true }]
     })
 
     await service.reconnectAccount('g1')
@@ -1442,7 +1442,7 @@ describe('NarsilService server rules', () => {
   it('does not resurrect an account removed during its reconnect', async () => {
     const { service, google, registry } = await makeService({ accounts: [ANA] })
     const box = google.box('g1')
-    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByNarsil: true }]
+    box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByAnduril: true }]
     let release!: () => void
     const gate = new Promise<void>((resolve) => (release = resolve))
     google.reconnect.mockImplementation(async () => {
@@ -1487,7 +1487,7 @@ describe('NarsilService server rules', () => {
   })
 })
 
-describe('NarsilService new meetings', () => {
+describe('AndurilService new meetings', () => {
   const START = '2026-11-26T15:00:00.000Z'
   const END = '2026-11-26T15:30:00.000Z'
   const MEETING: NewMeeting = { title: 'Revisión', start: START, end: END, location: 'Sala 2' }

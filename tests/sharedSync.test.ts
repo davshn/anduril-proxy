@@ -250,7 +250,7 @@ describe('SharedSync assignments', () => {
     expect(assigned).toEqual([])
   })
 
-  it('reports what arrived while Narsil was closed, comparing with the stored copy', async () => {
+  it('reports what arrived while Anduril was closed, comparing with the stored copy', async () => {
     const cache = new MemoryCache()
     await setup({ cache }).sync.refresh()
     const { fake, sync, assigned } = setup({ cache })

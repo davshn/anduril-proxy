@@ -8,7 +8,7 @@ import { GOOGLE_CALENDAR_SCOPE } from './googleAuth'
 import { isInsufficientScope } from './google/gmailRules'
 
 const LOOKAHEAD_MS = 24 * 60 * 60_000
-/** The full calendar scope also lets Narsil add events. */
+/** The full calendar scope also lets Anduril add events. */
 const WRITE_SCOPES = [GOOGLE_CALENDAR_SCOPE, 'https://www.googleapis.com/auth/calendar']
 
 /** Google Calendar for one connected account. */

@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { McpPipeServer } from '../src/main/adapters/mcpPipe'
-import { NARSIL_CLOSED, callNarsil } from '../src/mcp/narsilClient'
+import { ANDURIL_CLOSED, callAnduril } from '../src/mcp/andurilClient'
 
-const dir = mkdtempSync(join(tmpdir(), 'narsil-mcp-'))
+const dir = mkdtempSync(join(tmpdir(), 'anduril-mcp-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 let server: McpPipeServer | undefined
@@ -39,11 +39,11 @@ function rawCall(pipe: string, line: string): Promise<string> {
   })
 }
 
-describe('McpPipeServer and callNarsil', () => {
+describe('McpPipeServer and callAnduril', () => {
   it('writes where to reach it, with a long random token, and removes it on stop', async () => {
     const file = await start({})
     const discovery = JSON.parse(readFileSync(file, 'utf8'))
-    expect(discovery.pipe).toMatch(/^\\\\\.\\pipe\\narsil-mcp-[0-9a-f]{32}$/)
+    expect(discovery.pipe).toMatch(/^\\\\\.\\pipe\\anduril-mcp-[0-9a-f]{32}$/)
     expect(discovery.token).toMatch(/^[0-9a-f]{64}$/)
     expect(discovery.pid).toBe(process.pid)
     await server?.stop()
@@ -53,18 +53,18 @@ describe('McpPipeServer and callNarsil', () => {
   it('runs the tool with its arguments and returns the result', async () => {
     const handler = vi.fn(async (args: Record<string, unknown>) => ({ echo: args }))
     const file = await start({ list_tasks: handler })
-    expect(await callNarsil(file, 'list_tasks', { a: 1 })).toEqual({ echo: { a: 1 } })
+    expect(await callAnduril(file, 'list_tasks', { a: 1 })).toEqual({ echo: { a: 1 } })
     expect(handler).toHaveBeenCalledWith({ a: 1 })
   })
 
   it('passes the tool error message back', async () => {
     const file = await start({ delete_task: async () => Promise.reject(new Error('Esa tarea ya no existe.')) })
-    await expect(callNarsil(file, 'delete_task', { id: 'x' })).rejects.toThrow('Esa tarea ya no existe.')
+    await expect(callAnduril(file, 'delete_task', { id: 'x' })).rejects.toThrow('Esa tarea ya no existe.')
   })
 
   it('refuses an unknown tool', async () => {
     const file = await start({})
-    await expect(callNarsil(file, 'send_reply', {})).rejects.toThrow('Narsil no tiene la herramienta send_reply.')
+    await expect(callAnduril(file, 'send_reply', {})).rejects.toThrow('Anduril no tiene la herramienta send_reply.')
   })
 
   it('refuses a call with the wrong token and never runs the tool', async () => {
@@ -117,13 +117,13 @@ describe('McpPipeServer and callNarsil', () => {
     expect(answers).toBeLessThan(10_000)
   })
 
-  it('says Narsil is closed when there is no discovery file', async () => {
-    await expect(callNarsil(join(dir, 'nada.json'), 'list_tasks', {})).rejects.toThrow(NARSIL_CLOSED)
+  it('says Anduril is closed when there is no discovery file', async () => {
+    await expect(callAnduril(join(dir, 'nada.json'), 'list_tasks', {})).rejects.toThrow(ANDURIL_CLOSED)
   })
 
-  it('says Narsil is closed when the file is left over from a crash', async () => {
+  it('says Anduril is closed when the file is left over from a crash', async () => {
     const file = join(dir, 'viejo.json')
-    writeFileSync(file, JSON.stringify({ pipe: '\\\\.\\pipe\\narsil-mcp-nadie-escucha', token: 'a'.repeat(64), pid: 1 }))
-    await expect(callNarsil(file, 'list_tasks', {})).rejects.toThrow(NARSIL_CLOSED)
+    writeFileSync(file, JSON.stringify({ pipe: '\\\\.\\pipe\\anduril-mcp-nadie-escucha', token: 'a'.repeat(64), pid: 1 }))
+    await expect(callAnduril(file, 'list_tasks', {})).rejects.toThrow(ANDURIL_CLOSED)
   })
 })

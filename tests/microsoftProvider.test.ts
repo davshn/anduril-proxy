@@ -213,7 +213,7 @@ describe('MicrosoftProvider accounts', () => {
     expect(store.list('microsoft-account.')).toEqual([])
   })
 
-  it('keeps a late sign-in in the MSAL cache when a Narsil account already maps to it', async () => {
+  it('keeps a late sign-in in the MSAL cache when an Anduril account already maps to it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     let finish: (value: unknown) => void = () => {}
     msal.acquireTokenInteractive.mockImplementation(() => new Promise((resolve) => (finish = resolve)))
@@ -490,7 +490,7 @@ describe('Microsoft scopes', () => {
   const BASE = ['Mail.ReadWrite', 'Mail.Send', 'User.Read', 'offline_access']
   const scopesAsked = (): string[][] =>
     msal.acquireTokenSilent.mock.calls.map((call) => (call as unknown as [{ scopes: string[] }])[0].scopes)
-  /** An account connected before Narsil could add meetings: it never granted Calendars.ReadWrite. */
+  /** An account connected before Anduril could add meetings: it never granted Calendars.ReadWrite. */
   const withoutCalendarWrite = (): void => {
     msal.acquireTokenSilent.mockImplementation((async (request: { scopes: string[] }) => {
       if (request.scopes.includes('Calendars.ReadWrite')) throw new msal.InteractionRequiredAuthError('consent_required')
@@ -677,7 +677,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
       name: 'Tienda',
       conditions: when,
       action: 'archive',
-      managedByNarsil: true
+      managedByAnduril: true
     })
   })
 
@@ -725,7 +725,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
     ])
 
     expect(await connect().rules.list()).toEqual([
-      { id: 'r1', accountId: 'acc-1', name: 'Archivar tienda', conditions: when, action: 'archive', managedByNarsil: true },
+      { id: 'r1', accountId: 'acc-1', name: 'Archivar tienda', conditions: when, action: 'archive', managedByAnduril: true },
       {
         id: 'r2',
         accountId: 'acc-1',
@@ -734,7 +734,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
         action: 'move',
         folderId: 'id-work',
         folderName: 'Trabajo',
-        managedByNarsil: true
+        managedByAnduril: true
       },
       {
         id: 'r3',
@@ -742,7 +742,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
         name: 'Promos',
         conditions: { from: '', subject: '', body: 'baja' },
         action: 'delete',
-        managedByNarsil: true
+        managedByAnduril: true
       }
     ])
   })
@@ -755,7 +755,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
 
     const listed = await connect().rules.list()
 
-    expect(listed[0]).toMatchObject({ id: 'r1', enabled: false, managedByNarsil: true })
+    expect(listed[0]).toMatchObject({ id: 'r1', enabled: false, managedByAnduril: true })
     expect(listed[1]).not.toHaveProperty('enabled')
 
     fetchMock.mockClear()
@@ -764,7 +764,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
     expect(created).toMatchObject({ enabled: false })
   })
 
-  it('shows rules Narsil cannot map as read-only', async () => {
+  it('shows rules Anduril cannot map as read-only', async () => {
     ruleServer([
       {
         id: 'u1',
@@ -785,7 +785,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
 
     const listed = await connect().rules.list()
 
-    expect(listed.map((r) => [r.id, r.managedByNarsil])).toEqual([
+    expect(listed.map((r) => [r.id, r.managedByAnduril])).toEqual([
       ['u1', false],
       ['u2', false],
       ['u3', false],

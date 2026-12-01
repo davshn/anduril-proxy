@@ -1,7 +1,7 @@
 {
-  "name": "narsil-proxy",
+  "name": "anduril-proxy",
   "version": "0.1.0",
-  "description": "Narsil: a floating Windows desktop assistant that triages Gmail and reminds you of Google Calendar meetings.",
+  "description": "Anduril: a floating Windows desktop assistant that triages Gmail and reminds you of Google Calendar meetings.",
   "main": "./out/main/index.js",
   "private": true,
   "scripts": {
@@ -18,8 +18,8 @@
     "dist:mac": "electron-vite build && electron-builder --mac"
   },
   "build": {
-    "appId": "com.narsil.desktop",
-    "productName": "Narsil",
+    "appId": "com.anduril.desktop",
+    "productName": "Anduril",
     "files": [
       "out/**/*",
       "package.json"
@@ -35,11 +35,11 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "resources/icon-oscuro.ico"
+      "icon": "resources/icon.ico"
     },
     "nsis": {
       "createStartMenuShortcut": true,
-      "shortcutName": "Narsil"
+      "shortcutName": "Anduril"
     },
     "mac": {
       "target": "dmg",

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Theme } from '@shared/dayNight'
-import { useReducedMotion, useTheme } from '../theme'
-import { petArtNames, type Pose } from './petArt'
+import { useReducedMotion } from '../theme'
+import { petArtName, type Pose } from './petArt'
 
 export type { Pose }
 
@@ -29,13 +28,12 @@ export function petPose(s: PoseState): Pose {
 }
 
 // Bundled by Vite, so they load from the app itself (CSP `img-src 'self'`).
-const ART = import.meta.glob<string>('../assets/narsil/*.{png,webp}', { eager: true, import: 'default' })
+const ART = import.meta.glob<string>('../assets/anduril/*.{png,webp}', { eager: true, import: 'default' })
 
-/** The animated loop for the pose when motion is welcome, else the still. */
-function artFor(pose: Pose, theme: Theme, animated: boolean): string {
-  const { loop, still } = petArtNames(pose, theme)
-  const animation = animated ? ART[`../assets/narsil/${loop}`] : undefined
-  return animation ?? ART[`../assets/narsil/${still}`] ?? ''
+/** The animated loop when motion is welcome, else the still. */
+function artFor(animated: boolean): string {
+  const animation = animated ? ART[`../assets/anduril/${petArtName(true)}`] : undefined
+  return animation ?? ART[`../assets/anduril/${petArtName(false)}`] ?? ''
 }
 
 // Like the narsilPet overlay: a drawing fades into the next, and each stays a
@@ -49,17 +47,16 @@ interface Layer {
   leaving: boolean
 }
 
-interface NarsilPetProps {
+interface AndurilPetProps {
   pose: Pose
-  /** `full` draws her whole; `head` crops head and shoulders into a small circle. */
+  /** `full` draws her on the dock; `head` fits her into a small circle. */
   variant?: 'full' | 'head'
 }
 
-/** Narsil, the chibi sea serpent, drawn in the art of the current theme. Decorative: callers label their buttons. */
-export function NarsilPet({ pose, variant = 'full' }: NarsilPetProps): React.JSX.Element {
-  const theme = useTheme()
+/** Anduril, the chibi forest cobra, with a glow that shows her pose. Decorative: callers label their buttons. */
+export function AndurilPet({ pose, variant = 'full' }: AndurilPetProps): React.JSX.Element {
   const reduceMotion = useReducedMotion()
-  const wanted = artFor(pose, theme, variant === 'full' && !reduceMotion)
+  const wanted = artFor(variant === 'full' && !reduceMotion)
 
   const [layers, setLayers] = useState<Layer[]>(() => [{ id: 0, src: wanted, leaving: false }])
   const shown = useRef({ src: wanted, at: performance.now() })
@@ -102,7 +99,7 @@ export function NarsilPet({ pose, variant = 'full' }: NarsilPetProps): React.JSX
   )
 
   return (
-    <span className={`pet pet--${variant}`} aria-hidden="true">
+    <span className={`pet pet--${variant} pet--${pose}`} aria-hidden="true">
       {layers.map((l) => (
         <img key={l.id} className={l.leaving ? 'pet__img pet__img--out' : 'pet__img'} src={l.src} alt="" draggable={false} />
       ))}
@@ -110,7 +107,7 @@ export function NarsilPet({ pose, variant = 'full' }: NarsilPetProps): React.JSX
   )
 }
 
-/** The water she swims in under the dock: rings spreading where she meets it, and a drifting wave. */
+/** The pond under the dock: rings spreading where she meets it, and a drifting wave. */
 export function Water(): React.JSX.Element {
   let wave = 'M-24 14'
   for (let x = -24; x < 144; x += 12) wave += ' q3 -3 6 0 t6 0'

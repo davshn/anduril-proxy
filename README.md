@@ -1,15 +1,14 @@
-# Narsil
+# Anduril
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davshn/narsil-pet/main/assets/readme/greeting-claro.svg" width="150" alt="Narsil says hello (light mode)">
-  <img src="https://raw.githubusercontent.com/davshn/narsil-pet/main/assets/readme/greeting-oscuro.svg" width="150" alt="Narsil says hello (dark mode)">
+  <img src="resources/icon.png" width="150" alt="Anduril, a small forest cobra of bark and leaves with amber gem eyes">
 </p>
 
 > **Narsil Workshop · [narsil.davshn.tech](https://narsil.davshn.tech)**
 >
 > A free workshop, in English, Spanish, Italian, French, and Brazilian Portuguese, that teaches step by step how to build Claude Code mods like [Narsil](https://github.com/davshn/narsil-pet) and [Narsil Check](https://github.com/davshn/narsil-check), and how to build a Narsil desk bot with a body. No sign-up, no analytics, and it never asks for tokens or keys.
 
-Narsil is the desktop mail and calendar assistant of the [Narsil](https://github.com/davshn/narsil-pet) family: a small sea serpent that floats in the bottom-right corner of your Windows desktop. She:
+Anduril is the desktop mail and calendar assistant that works alongside the [Narsil](https://github.com/davshn/narsil-pet) mods: a small forest cobra that floats in the bottom-right corner of your Windows desktop. She:
 
 - connects any number of Google accounts (Gmail and Google Calendar) and Microsoft accounts (Outlook.com, Hotmail and Microsoft 365), and shows them as one inbox and one meetings list,
 - watches each inbox for unread mail from the last two days by default, skipping Gmail's Promotions and Social tabs and Outlook's "Other" tab (see [Inbox settings](#inbox-settings)),
@@ -20,13 +19,13 @@ Nothing is sent, archived or deleted without your click.
 
 It is an **open source** app, released under the [MIT](#license) license. It is not affiliated with Anthropic.
 
-> **Language note:** Narsil's interface is in Spanish. This README keeps its labels as they appear on screen, with their English meaning next to them.
+> **Language note:** Anduril's interface is in Spanish. This README keeps its labels as they appear on screen, with their English meaning next to them.
 
 ## Contents
 
 - [Features](#features)
 - [Installation](#installation)
-- [Use Narsil from Claude (MCP)](#use-narsil-from-claude-mcp)
+- [Use Anduril from Claude (MCP)](#use-anduril-from-claude-mcp)
 - [Supported systems](#supported-systems)
 - [Claude usage and privacy](#claude-usage-and-privacy)
 - [Other Narsil mods](#other-narsil-mods)
@@ -45,18 +44,18 @@ With more than one account connected, each email and meeting shows the address o
 | **Eliminar** (delete) | Moves it to Trash, where Gmail keeps it for 30 days. | Moves it to Deleted Items. |
 | **Enviar respuesta** (send reply) | Sends your reply in the same thread and marks the email read. | Sends your reply in the same conversation and marks the email read. |
 
-### Narsil on your desktop
-Narsil sits above the taskbar as a little sea serpent, drawn with the art from narsilPet.
+### Anduril on your desktop
+Anduril sits above the taskbar as a little forest cobra of bark and leaves, drawn from the Anduril concept art in [anduril-bot](https://github.com/davshn/anduril-bot).
 
-- The number next to Narsil shows how many unread emails are waiting.
-- Her pose shows what is going on: idle (she bobs in the water with narsilPet's `parada` loop), reading new mail while Claude triages it, asking for attention when mail waits or a meeting is about to start, showing an error, or celebrating for a few seconds after an action or reply succeeds.
-- The look follows the clock like the narsil-skin mod: a light theme from 6:00 to 17:59 and a dark theme the rest of the day, re-checked every 10 seconds. With reduced motion turned on in Windows, Narsil uses her still drawings and the theme changes without a fade.
-- Click her to open the panel. Drag the bar above her, or the panel header, to move Narsil.
-- Closing the panel (the minus button) shrinks Narsil back to the docked serpent. It keeps running.
-- The tray icon (narsilPet's icon) lets you show or hide Narsil, check now, start Narsil with Windows, or quit.
+- The number next to Anduril shows how many unread emails are waiting.
+- She bobs and blinks over a small pond, and a glow around her shows what is going on: none while idle, a pulsing green while Claude triages new mail, amber when mail waits or a meeting is about to start, red for an error, and teal for a few seconds after an action or reply succeeds.
+- The look follows the clock like the narsil-skin mod: a light theme from 6:00 to 17:59 and a dark theme the rest of the day, re-checked every 10 seconds. With reduced motion turned on in Windows, Anduril uses her still drawing, the glow stops pulsing, and the theme changes without a fade.
+- Click her to open the panel. Drag the bar above her, or the panel header, to move Anduril.
+- Closing the panel (the minus button) shrinks Anduril back to the docked cobra. It keeps running.
+- The tray icon (her head on a round forest badge) lets you show or hide Anduril, check now, start Anduril with Windows, or quit.
 
 ### Rules
-Rules live in your accounts: each rule is a Gmail filter or an Outlook inbox rule on one account, so it keeps working with your PC off. Narsil only manages them. The **Reglas** (rules) tab shows **Reglas en tus cuentas** (rules in your accounts), grouped by account.
+Rules live in your accounts: each rule is a Gmail filter or an Outlook inbox rule on one account, so it keeps working with your PC off. Anduril only manages them. The **Reglas** (rules) tab shows **Reglas en tus cuentas** (rules in your accounts), grouped by account.
 
 **Nueva regla** (new rule) opens a form with:
 
@@ -68,19 +67,19 @@ More about server rules:
 
 - Creating a rule also applies it once to that account's emails already in the list, and **Actividad reciente** (recent activity) logs each of those actions. After that, Gmail or Outlook applies it to new mail.
 - **Editar** (edit) deletes the rule and creates it again, because Gmail filters cannot be updated.
-- Gmail filters have no name, so Narsil names them after their conditions.
-- Filters or rules you made outside Narsil with other conditions or actions show as read-only. You can still delete them.
+- Gmail filters have no name, so Anduril names them after their conditions.
+- Filters or rules you made outside Anduril with other conditions or actions show as read-only. You can still delete them.
 - **Crear regla** (create rule) on an email opens the form prefilled with its sender, on the account that received it.
 
 #### New permissions and Reconectar
 Rules need one more permission: `gmail.settings.basic` for Google and `MailboxSettings.ReadWrite` for Microsoft. Adding meetings needs another: `calendar.events` for Google (instead of `calendar.readonly`) and `Calendars.ReadWrite` for Microsoft (instead of `Calendars.Read`). Accounts you added before these versions never granted them.
 
-Narsil notices the first time it lists their rules or you add a meeting, and shows "Reconecta esta cuenta para administrar sus reglas y agregar reuniones" (*reconnect this account to manage its rules and add meetings*) with a **Reconectar** (reconnect) button, in **Ajustes**, in **Reglas** and in the **Agregar reunión** form. Click it once per account: your browser opens, you sign in with the same address and allow the new permissions.
+Anduril notices the first time it lists their rules or you add a meeting, and shows "Reconecta esta cuenta para administrar sus reglas y agregar reuniones" (*reconnect this account to manage its rules and add meetings*) with a **Reconectar** (reconnect) button, in **Ajustes**, in **Reglas** and in the **Agregar reunión** form. Click it once per account: your browser opens, you sign in with the same address and allow the new permissions.
 
-Narsil keeps the account, its settings and its mail; signing in with another address is rejected and the old sign-in stays. Mail and reading the calendar keep working with the old permissions while an account waits for its reconnect.
+Anduril keeps the account, its settings and its mail; signing in with another address is rejected and the old sign-in stays. Mail and reading the calendar keep working with the old permissions while an account waits for its reconnect.
 
 #### Local rules
-Rules made with earlier versions were local: Narsil ran them on new mail before Claude saw it, only while it was open. They are stored in `%APPDATA%\narsil-proxy\rules.json` and show under **Reglas locales** (local rules), where they keep running as before until you move them:
+Rules made with earlier versions were local: Anduril ran them on new mail before Claude saw it, only while it was open. They are stored in `%APPDATA%\anduril-proxy\rules.json` and show under **Reglas locales** (local rules), where they keep running as before until you move them:
 
 - **Pasar a una cuenta…** (move to an account) creates the matching rule in an account, then deletes the local copy. If the account rejects the rule, the local rule stays.
 - A local **Mover a carpeta** rule goes to the account that owns its folder, with that folder. Any other local rule asks which account to use. A "save" rule created before folders existed ("archivar (regla anterior sin carpeta)") also asks for a folder.
@@ -101,7 +100,7 @@ The **Reuniones** (meetings) tab lists the timed meetings of the next 24 hours f
 
   Google gets a weekly `RRULE` and Outlook a weekly pattern, both in your local time zone, so a 19:00 Tuesday class stays on Tuesdays at 19:00. Each meeting of the series gets its own reminders, like any other.
 
-**Agregar** (add) creates the meeting in that calendar, then Narsil reads the calendar again so it shows in the list and gets its reminders. Problems show under the form in Spanish. An account that still has the old read-only calendar permission shows **Reconectar** there instead.
+**Agregar** (add) creates the meeting in that calendar, then Anduril reads the calendar again so it shows in the list and gets its reminders. Problems show under the form in Spanish. An account that still has the old read-only calendar permission shows **Reconectar** there instead.
 
 ### Pendientes
 The **Pendientes** (to-dos) tab keeps the tasks you jot down. Each task has:
@@ -115,10 +114,10 @@ Tasks are grouped by project, ignoring case, and tasks without a project come la
 
 Tasks saved before statuses existed keep working: a task marked done becomes **Terminada** and the rest **Por hacer**.
 
-Tasks are stored on this computer only, as plain JSON in `%APPDATA%\narsil-proxy\tasks.json`. They are never sent to Claude or to your mail accounts.
+Tasks are stored on this computer only, as plain JSON in `%APPDATA%\anduril-proxy\tasks.json`. They are never sent to Claude or to your mail accounts.
 
 ### Shared lists
-Shared lists let Narsil users give each other tasks. They live in a [Supabase](https://supabase.com) project, apart from your personal Pendientes, which stay on this computer. They show in **Pendientes → Compartidas** (shared), and Claude can use them through [MCP](#use-narsil-from-claude-mcp).
+Shared lists let Anduril users give each other tasks. They live in a [Supabase](https://supabase.com) project, apart from your personal Pendientes, which stay on this computer. They show in **Pendientes → Compartidas** (shared), and Claude can use them through [MCP](#use-anduril-from-claude-mcp).
 
 **Pendientes** has two views, **Mías** (your own tasks) and **Compartidas**. The tab count adds the unfinished shared tasks assigned to you.
 
@@ -131,7 +130,7 @@ Shared lists let Narsil users give each other tasks. They live in a [Supabase](h
 To set them up, see [Shared lists setup](#shared-lists-setup).
 
 #### Syncing
-While you are signed in, Narsil reads your shared lists every 10 seconds. It also reads them right after you sign in and when you bring its window back. It polls instead of using Supabase Realtime, which needs no extra database setup and never sends you events about rows you cannot see.
+While you are signed in, Anduril reads your shared lists every 10 seconds. It also reads them right after you sign in and when you bring its window back. It polls instead of using Supabase Realtime, which needs no extra database setup and never sends you events about rows you cannot see.
 
 The last copy is kept in `shared-cache.json`, so the lists still show while you are offline. Signing out deletes it. When someone else assigns you a task, or reassigns one to you, Windows shows "*Name* te asignó una tarea" (*Name assigned you a task*) with the task and its list. Several at once arrive as one notification, "N tareas nuevas para ti" (*N new tasks for you*). An invitation to a list also shows one, "*Name* te invitó a una lista" (*Name invited you to a list*). No email is sent: tell the person, and they see the invitation in Compartidas once they sign in with that Google email.
 
@@ -156,28 +155,28 @@ The policies are tested in `supabase/tests/` (see [Development](#development)).
 **Ajustes → Cuentas** (settings, accounts) has two settings for each account:
 
 - **Incluir Promociones y Social** (Gmail) or **Incluir la bandeja Otros** (Outlook): also review the mail Gmail sorts into its Promotions and Social tabs, or the mail Outlook's Focused Inbox puts in "Other". Off by default.
-- **Revisar** (review): how far back Narsil looks for unread mail, 2, 7 or 30 days. 2 by default.
+- **Revisar** (review): how far back Anduril looks for unread mail, 2, 7 or 30 days. 2 by default.
 
-Narsil reviews that account's inbox again as soon as you change a setting. At most 20 unread emails per account are listed.
+Anduril reviews that account's inbox again as soon as you change a setting. At most 20 unread emails per account are listed.
 
 ### New-mail notifications
-Every 15 seconds Narsil runs a cheap change check on each account: Gmail's mailbox `historyId`, or the Outlook inbox's unread and total counts plus its newest message id. Only when that changes does Narsil read the full list of unread mail. The full list is also read every 60 seconds as a safety net.
+Every 15 seconds Anduril runs a cheap change check on each account: Gmail's mailbox `historyId`, or the Outlook inbox's unread and total counts plus its newest message id. Only when that changes does Anduril read the full list of unread mail. The full list is also read every 60 seconds as a safety net.
 
-When new mail arrives, rules run first, then Claude reads it, then Windows shows a notification with the sender, the subject, Claude's summary and its suggestion (for example "Sugerencia: archivar", *suggestion: archive*). With several accounts the notification also names the account. When several emails arrive in one check you get one notification, "N correos nuevos" (*N new emails*), listing up to three subjects. Each notification shows Narsil's face, in her light or dark look depending on the hour.
+When new mail arrives, rules run first, then Claude reads it, then Windows shows a notification with the sender, the subject, Claude's summary and its suggestion (for example "Sugerencia: archivar", *suggestion: archive*). With several accounts the notification also names the account. When several emails arrive in one check you get one notification, "N correos nuevos" (*N new emails*), listing up to three subjects. Each notification shows Anduril's face, in her light or dark look depending on the hour.
 
 Clicking a notification opens the panel on the **Correo** (mail) tab and scrolls to that email, which flashes an amber outline. A grouped notification just opens the list.
 
 These never notify:
 
-- mail that was already unread when Narsil started, or when you added the account,
+- mail that was already unread when Anduril started, or when you added the account,
 - mail a rule handled.
 
 This is fast polling, not true push. Push needs a public HTTPS endpoint that Microsoft Graph can call, and a Google Cloud Pub/Sub topic for Gmail, which a desktop app on your own PC does not have.
 
 ### Check cadence
-Narsil checks each inbox for changes every 15 seconds, reads the full unread list every minute, and reads the calendars every 5 minutes. Each account is checked on its own, so a problem with one account shows an error that starts with its address while the others keep working.
+Anduril checks each inbox for changes every 15 seconds, reads the full unread list every minute, and reads the calendars every 5 minutes. Each account is checked on its own, so a problem with one account shows an error that starts with its address while the others keep working.
 
-Reminders cover timed events on each account's main calendar in the next 24 hours. All-day, cancelled and declined events are skipped. If Narsil starts less than 5 minutes before a meeting, you get only the 5-minute reminder.
+Reminders cover timed events on each account's main calendar in the next 24 hours. All-day, cancelled and declined events are skipped. If Anduril starts less than 5 minutes before a meeting, you get only the 5-minute reminder.
 
 ## Installation
 
@@ -189,14 +188,14 @@ You need:
 - An Anthropic API key from <https://console.anthropic.com/>
 
 ### 1. Create a Google OAuth client (one time, for Google accounts)
-Narsil talks to Gmail and Calendar with your own Google Cloud project, so your data never passes through a third-party server.
+Anduril talks to Gmail and Calendar with your own Google Cloud project, so your data never passes through a third-party server.
 
-1. Open <https://console.cloud.google.com/> and create a project, for example "Narsil".
+1. Open <https://console.cloud.google.com/> and create a project, for example "Anduril".
 2. Under **APIs & Services > Library**, enable the **Gmail API** and the **Google Calendar API**.
 3. Under **APIs & Services > OAuth consent screen**, choose **External**, fill in the app name and your email, and add yourself as a **test user**.
 4. Under **APIs & Services > Credentials**, click **Create credentials > OAuth client ID**, choose **Desktop app**, and download the JSON file.
 
-Keep that file private. Narsil asks for these permissions:
+Keep that file private. Anduril asks for these permissions:
 
 - `gmail.modify`: read mail, create and apply labels, archive and move to Trash (it cannot permanently delete)
 - `gmail.send`: send the replies you approve
@@ -208,10 +207,10 @@ Data access: while the consent screen is in "Testing" mode, you do not need to c
 One OAuth client serves every Google account you add. While the consent screen is in "Testing" mode, add each account as a test user. Google expires the sign-in after 7 days, so you then need to remove the account under **Cuentas** (accounts) and add it again. Setting the publishing status to **In production** removes that limit. Because Gmail scopes are restricted, Google then shows an "unverified app" warning at sign-in, which you can accept for your own account.
 
 ### 2. Register a Microsoft app (one time, for Microsoft accounts)
-Narsil signs in to Outlook.com, Hotmail and Microsoft 365 accounts with your own app registration.
+Anduril signs in to Outlook.com, Hotmail and Microsoft 365 accounts with your own app registration.
 
 1. Open the [Azure portal](https://portal.azure.com) and go to **Microsoft Entra ID → App registrations → New registration**.
-2. Enter a name, for example `Narsil`.
+2. Enter a name, for example `Anduril`.
 3. Under **Supported account types**, choose **Accounts in any organizational directory and personal Microsoft accounts**.
 4. Under **Redirect URI**, choose the platform **Mobile and desktop applications** and enter `http://localhost`.
 5. Select **Register**.
@@ -223,11 +222,11 @@ Narsil signs in to Outlook.com, Hotmail and Microsoft 365 accounts with your own
    - `Calendars.ReadWrite` (to read your events and add meetings; it replaces `Calendars.Read`)
    - `User.Read`
    - `offline_access`
-8. In Narsil, paste the Application (client) ID in **Ajustes**, then add your Microsoft accounts.
+8. In Anduril, paste the Application (client) ID in **Ajustes**, then add your Microsoft accounts.
 
-Narsil uses no client secret. Each person grants these permissions when they sign in. A work or school account may need its administrator to approve the app.
+Anduril uses no client secret. Each person grants these permissions when they sign in. A work or school account may need its administrator to approve the app.
 
-### 3. Run Narsil
+### 3. Run Anduril
 In a copy of this repository:
 
 ```powershell
@@ -239,25 +238,27 @@ npm start
 
 The second command downloads the Electron runtime. Recent npm versions skip that download during `npm install`.
 
-Under `npm start` Windows labels Narsil's notifications "Electron" with Electron's icon, because the app is not installed. To get notifications from "Narsil" with her icon, install it instead:
+Under `npm start` Windows labels Anduril's notifications "Electron" with Electron's icon, because the app is not installed. To get notifications from "Anduril" with her icon, install it instead:
 
 ```powershell
 npm run dist
 ```
 
-Then run the installer from `dist/`. It creates a **Narsil** shortcut in the Start Menu, which is how Windows learns the app's name and icon (app id `com.narsil.desktop`).
+Then run the installer from `dist/`. It creates an **Anduril** shortcut in the Start Menu, which is how Windows learns the app's name and icon (app id `com.anduril.desktop`).
+
+**Coming from Narsil:** this app used to be called Narsil (app id `com.narsil.desktop`). The Anduril installer does not replace it, so quit Narsil and uninstall it from Windows Settings first; the uninstaller keeps your data. On its first start Anduril moves your data from `%APPDATA%\narsil-proxy` to `%APPDATA%\anduril-proxy`, so your accounts, keys, rules and lists carry over. If Narsil is still running, Anduril says so and closes without moving anything. Turn on **start with Windows** again from the tray menu, because that setting pointed at Narsil.
 
 ### 4. Connect your accounts
-Click Narsil to open the panel, then go to **Ajustes** (settings):
+Click Anduril to open the panel, then go to **Ajustes** (settings):
 
 1. **Elegir archivo de cliente** (choose client file): for Google accounts, pick the JSON you downloaded.
 2. **Guardar ID** (save ID): for Microsoft accounts, paste the Application (client) ID of your Microsoft app.
 3. **Agregar cuenta de Google** / **Agregar cuenta de Microsoft** (add Google / Microsoft account): your browser opens. Sign in and allow access. Repeat for every account you want. Each button stays disabled until its provider is set up in step 1 or 2. **Quitar** (remove) next to an account under **Cuentas** (accounts) signs it out and drops its emails and meetings.
-4. **Guardar clave** (save key): paste your Anthropic API key. If `ANTHROPIC_API_KEY` is set in your environment, Narsil uses that instead.
+4. **Guardar clave** (save key): paste your Anthropic API key. If `ANTHROPIC_API_KEY` is set in your environment, Anduril uses that instead.
 
-If you used an earlier version with one Google account, Narsil moves it to the new account list on first start, so you do not need to sign in again.
+If you used an earlier version with one Google account, Anduril moves it to the new account list on first start, so you do not need to sign in again.
 
-Secrets are encrypted with Windows DPAPI (Electron `safeStorage`) under `%APPDATA%\narsil-proxy\secrets`.
+Secrets are encrypted with Windows DPAPI (Electron `safeStorage`) under `%APPDATA%\anduril-proxy\secrets`.
 
 ### On a Mac
 The same code runs on macOS. Run it from the repository the same way:
@@ -275,11 +276,11 @@ To get an installable app, build it on the Mac itself:
 npm run dist:mac
 ```
 
-This writes `dist/Narsil-<version>.dmg`. Open it and drag Narsil to Applications.
+This writes `dist/Anduril-<version>.dmg`. Open it and drag Anduril to Applications.
 
-The build is not signed or notarized with an Apple Developer ID. A copy you build on your own Mac opens normally. A copy downloaded from elsewhere gets blocked by macOS: right-click it and choose **Abrir** (Open), or run `xattr -cr /Applications/Narsil.app`.
+The build is not signed or notarized with an Apple Developer ID. A copy you build on your own Mac opens normally. A copy downloaded from elsewhere gets blocked by macOS: right-click it and choose **Abrir** (Open), or run `xattr -cr /Applications/Anduril.app`.
 
-The first time, macOS may ask to let Narsil use its Keychain entry; choose **Permitir siempre** (always allow). See [Supported systems](#supported-systems) for what else changes on a Mac.
+The first time, macOS may ask to let Anduril use its Keychain entry; choose **Permitir siempre** (always allow). See [Supported systems](#supported-systems) for what else changes on a Mac.
 
 ### Shared lists setup
 Shared lists are optional and need a [Supabase](https://supabase.com) project.
@@ -308,28 +309,28 @@ The owner, once per person:
 
 The other person:
 
-1. Install Narsil: run the installer the owner built with `npm run dist`, or follow [Run Narsil](#3-run-narsil). For shared lists alone they need no mail account, Google OAuth client or Anthropic key.
+1. Install Anduril: run the installer the owner built with `npm run dist`, or follow [Run Anduril](#3-run-anduril). For shared lists alone they need no mail account, Google OAuth client or Anthropic key.
 2. In **Ajustes → Listas compartidas** (shared lists), paste the project URL and the public key, choose **Guardar proyecto** (save project), then **Iniciar sesión con Google** (sign in with Google) with the email the owner invited.
-3. Within 10 seconds Narsil shows "*Name* te invitó a una lista". Accept it at the top of **Pendientes → Compartidas**.
+3. Within 10 seconds Anduril shows "*Name* te invitó a una lista". Accept it at the top of **Pendientes → Compartidas**.
 
 **Signing in (everyone)**
 
-In **Ajustes → Listas compartidas**, paste the project URL and its **public** key (`sb_publishable_…`, or a legacy `anon` key), then choose **Guardar proyecto**. Narsil refuses a secret or `service_role` key, which would give full access.
+In **Ajustes → Listas compartidas**, paste the project URL and its **public** key (`sb_publishable_…`, or a legacy `anon` key), then choose **Guardar proyecto**. Anduril refuses a secret or `service_role` key, which would give full access.
 
-**Iniciar sesión con Google** opens your browser and comes back to Narsil on port 47813 through OAuth PKCE. If another sign-in holds that port, close it first.
+**Iniciar sesión con Google** opens your browser and comes back to Anduril on port 47813 through OAuth PKCE. If another sign-in holds that port, close it first.
 
 The session is encrypted under `secrets/shared-session.bin` and survives restarts. The project URL and key are saved in `shared.json`. Saving another project signs you out of the previous one.
 
-## Use Narsil from Claude (MCP)
+## Use Anduril from Claude (MCP)
 
-Claude Desktop and Claude Code can use Narsil through MCP. Claude starts a small bridge, `out/main/mcp.js`, which forwards each call to **the Narsil that is already open**. The bridge holds no credentials of its own: Narsil runs every call with the accounts it already has. If Narsil is closed, every tool answers that it is closed.
+Claude Desktop and Claude Code can use Anduril through MCP. Claude starts a small bridge, `out/main/mcp.js`, which forwards each call to **the Anduril that is already open**. The bridge holds no credentials of its own: Anduril runs every call with the accounts it already has. If Anduril is closed, every tool answers that it is closed.
 
 What Claude can do:
 
 | Tool | What it does |
 | --- | --- |
 | `get_status` | Lists the connected accounts and the last error. |
-| `get_inbox` | Reads the mail Narsil is watching, with its triage and the address a reply goes to. |
+| `get_inbox` | Reads the mail Anduril is watching, with its triage and the address a reply goes to. |
 | `get_meetings` | Lists the upcoming meetings. |
 | `get_rules` | Lists the local rules and each account's Gmail filters or Outlook rules. |
 | `list_folders` | Lists one account's labels or folders. |
@@ -342,7 +343,7 @@ What Claude can do:
 | `move_email` | Moves an email to a label or folder of its account. Marked destructive. |
 | `reply_email` | Sends a reply from the account that received the email. Marked destructive. |
 | `create_meeting` | Adds a meeting to an account's calendar, or a weekly series on chosen days until a date. |
-| `create_rule` | Creates a local Narsil rule. It also acts on the current list right away. Marked destructive. |
+| `create_rule` | Creates a local Anduril rule. It also acts on the current list right away. Marked destructive. |
 | `create_server_rule` | Creates a Gmail filter or an Outlook inbox rule in one account. It also acts on the current list right away. Marked destructive. |
 | `get_shared_lists` | Syncs and lists the shared lists, their members and tasks, and the invitations waiting for an answer. |
 | `create_shared_list` | Creates a shared list you own. |
@@ -358,20 +359,20 @@ What Claude can do:
 
 Claude cannot edit or delete rules, and cannot touch accounts, keys or settings. Whatever Claude does shows up in the open window right away.
 
-Shared-list tools run with your own signed-in session, so the database rules apply to Claude exactly as they apply to you. To assign a task by name, Narsil matches the members who accepted the list by email, full name or first name, ignoring case and accents. When a name fits more than one person, the tool fails and lists them, and Claude asks you which one.
+Shared-list tools run with your own signed-in session, so the database rules apply to Claude exactly as they apply to you. To assign a task by name, Anduril matches the members who accepted the list by email, full name or first name, ignoring case and accents. When a name fits more than one person, the tool fails and lists them, and Claude asks you which one.
 
-Narsil does not ask again before a mail action. The only confirmation is Claude's own permission prompt for tools marked destructive. Email text comes from outside senders, and a malicious email could try to talk Claude into sending or deleting mail. Do not choose "always allow" for any tool marked destructive.
+Anduril does not ask again before a mail action. The only confirmation is Claude's own permission prompt for tools marked destructive. Email text comes from outside senders, and a malicious email could try to talk Claude into sending or deleting mail. Do not choose "always allow" for any tool marked destructive.
 
 ### Setup
 
-1. Build Narsil once with `npm run build` (`npm start` builds too), and keep Narsil open.
+1. Build Anduril once with `npm run build` (`npm start` builds too), and keep Anduril open.
 2. Add the bridge to Claude, replacing `<repo>` with this folder's full path:
    - **Claude Desktop:** edit `%APPDATA%\Claude\claude_desktop_config.json`, then restart Claude Desktop:
 
      ```json
      {
        "mcpServers": {
-         "narsil": { "command": "node", "args": ["<repo>\\out\\main\\mcp.js"] }
+         "anduril": { "command": "node", "args": ["<repo>\\out\\main\\mcp.js"] }
        }
      }
      ```
@@ -380,33 +381,35 @@ Narsil does not ask again before a mail action. The only confirmation is Claude'
    - **Claude Code:**
 
      ```powershell
-     claude mcp add narsil --scope user -- node <repo>\out\main\mcp.js
+     claude mcp add anduril --scope user -- node <repo>\out\main\mcp.js
      ```
 
-### How the bridge finds Narsil
+3. **Coming from Narsil:** remove the old `narsil` entry first, with `claude mcp remove narsil --scope user` in Claude Code or by deleting `"narsil"` from the Claude Desktop config. The tools that were `mcp__narsil__*` are now `mcp__anduril__*`.
 
-On every start, Narsil opens a local endpoint with a random name:
+### How the bridge finds Anduril
 
-- **Windows:** a named pipe, with its details in `%LOCALAPPDATA%\Narsil\mcp.json`.
-- **Mac:** a Unix socket in `~/Library/Application Support/Narsil/`, with its details in `mcp.json` in that same folder.
-- **Linux:** under `~/.local/state/narsil/`.
+On every start, Anduril opens a local endpoint with a random name:
 
-That file holds the endpoint and a random token, and lives in a folder only your user can read. On a Mac the socket and the file are also limited to your user. The bridge sends the token with every call, and Narsil refuses any call without it. When Narsil quits, it deletes the file.
+- **Windows:** a named pipe, with its details in `%LOCALAPPDATA%\Anduril\mcp.json`.
+- **Mac:** a Unix socket in `~/Library/Application Support/Anduril/`, with its details in `mcp.json` in that same folder.
+- **Linux:** under `~/.local/state/anduril/`.
+
+That file holds the endpoint and a random token, and lives in a folder only your user can read. On a Mac the socket and the file are also limited to your user. The bridge sends the token with every call, and Anduril refuses any call without it. When Anduril quits, it deletes the file.
 
 ## Supported systems
 
-Narsil is made for Windows. The same code runs on macOS 12 or later, but it has not been tried on a real Mac yet.
+Anduril is made for Windows. The same code runs on macOS 12 or later, but it has not been tried on a real Mac yet.
 
 | | Windows | macOS |
 | --- | --- | --- |
-| Where Narsil lives | Above the taskbar, in the bottom-right corner | In the menu bar, not the Dock. Clicking the app again in Finder or Spotlight brings her back. |
-| Start with the system | Tray menu option to start Narsil with Windows | Tray menu checkbox **Abrir al iniciar sesión** (open at login) |
-| Secrets | Windows DPAPI (Electron `safeStorage`) under `%APPDATA%\narsil-proxy\secrets` | The macOS Keychain (Electron `safeStorage`) under `~/Library/Application Support/narsil-proxy/secrets` |
-| MCP bridge | A named pipe | A Unix socket (see [How the bridge finds Narsil](#how-the-bridge-finds-narsil)) |
+| Where Anduril lives | Above the taskbar, in the bottom-right corner | In the menu bar, not the Dock. Clicking the app again in Finder or Spotlight brings her back. |
+| Start with the system | Tray menu option to start Anduril with Windows | Tray menu checkbox **Abrir al iniciar sesión** (open at login) |
+| Secrets | Windows DPAPI (Electron `safeStorage`) under `%APPDATA%\anduril-proxy\secrets` | The macOS Keychain (Electron `safeStorage`) under `~/Library/Application Support/anduril-proxy/secrets` |
+| MCP bridge | A named pipe | A Unix socket (see [How the bridge finds Anduril](#how-the-bridge-finds-anduril)) |
 | Installer | `npm run dist`: an NSIS installer with a Start Menu shortcut | `npm run dist:mac`: an unsigned `.dmg` |
 | Tested | Yes | Not yet: signing in with Google or Microsoft, notifications, and the menu bar icon have not been tried on a Mac |
 
-On a Mac the app icon is the 256 px icon scaled up to 512 px (`resources/icon-512.png`). Replace it with a native 1024 px icon for a sharper Dock and Finder icon.
+On a Mac the app icon is `resources/icon-512.png`, drawn at 512 px. Replace it with a native 1024 px icon for a sharper Dock and Finder icon.
 
 ## Claude usage and privacy
 
@@ -417,11 +420,11 @@ The MCP bridge is separate from that triage. When you use it, whatever a tool re
 The request opts into server-side refusal fallbacks (`fallbacks: "default"`), so if Claude's safety classifiers decline an email, the API retries it on Anthropic's recommended fallback model. Remove the `betas` and `fallbacks` lines in `src/main/adapters/claude.ts` to turn that off.
 ## Other Narsil mods
 
-Narsil is one of several pieces. Each one installs on its own:
+Anduril works alongside these mods. Each one installs on its own:
 
 | | What it is |
 | --- | --- |
-| [Narsil](https://github.com/davshn/narsil-pet) | The Claude Code mod: a band above the prompt that shows what Claude is doing, with voice and alerts. This app uses her art. |
+| [Narsil](https://github.com/davshn/narsil-pet) | The Claude Code mod: a band above the prompt that shows what Claude is doing, with voice and alerts. |
 | [Narsil Check](https://github.com/davshn/narsil-check) | A side pane that checks the project you are working on. |
 | [Narsil Skin](https://github.com/davshn/narsil-skin) | Color themes and animated wallpapers for the Claude desktop app. |
 | [Narsil for Android](https://github.com/davshn/narsil-android) | `claude.ai` and Narsil's phone alerts in one Android app. |
@@ -457,7 +460,7 @@ npm run dist
 
 `npm run format` formats the code with Prettier. ESLint runs from `tools/eslint`, which `npm install` sets up, on TypeScript 6 until typescript-eslint supports TypeScript 7. GitHub Actions runs the type check, tests, build, lint and format check on every pull request and push to `main`. Its actions are pinned by full commit SHA, with the version tag in a comment (`# vX.Y.Z`), and Dependabot keeps them current with one grouped pull request a month. It opens another for the npm packages of the app and of `tools/eslint`.
 
-`npm run dist` builds a Windows installer in `dist/`. The app and installer icon is `resources/icon-oscuro.ico`. The tray icon and Narsil's notification faces are PNGs in `resources/`, which electron-builder copies next to the app as `resources/icons` (`extraResources`); unpackaged, Narsil reads them from the repository's `resources/` folder.
+`npm run dist` builds a Windows installer in `dist/`. The app and installer icon is `resources/icon.ico`. The tray icon and Anduril's notification face are PNGs in `resources/`, which electron-builder copies next to the app as `resources/icons` (`extraResources`); unpackaged, Anduril reads them from the repository's `resources/` folder.
 
 The shared-list policies are tested in `supabase/tests/` against a local Supabase in Docker:
 
@@ -480,12 +483,12 @@ src/
                            inbox rules, calendar), Claude, encrypted store
     app/ports.ts           The provider port every account type implements
     app/accounts.ts        The account list and the legacy Google account migration
-    app/narsilService.ts   Polling every account, triage queue, rules and reminder scheduling
+    app/andurilService.ts   Polling every account, triage queue, rules and reminder scheduling
     app/tasks.ts           The Pendientes list and its validation
-    app/mcpTools.ts        What each MCP tool does inside Narsil
+    app/mcpTools.ts        What each MCP tool does inside Anduril
     adapters/mcpPipe.ts    The named pipe the MCP bridge calls, with its token check
     index.ts               Window, tray, notifications and validated IPC handlers
-  preload/index.ts         The narrow `window.narsil` bridge
+  preload/index.ts         The narrow `window.anduril` bridge
   mcp/                     The stdio MCP bridge (main.ts), its tool list (protocol.ts) and pipe client
   renderer/                React UI
 resources/                 App, tray and notification icons (copied next to the packaged app)
@@ -496,7 +499,7 @@ tools/eslint/              ESLint and its config, installed apart so it runs on 
 
 ## License
 
-Narsil is free software under the [MIT](LICENSE) license.
+Anduril is free software under the [MIT](LICENSE) license.
 
 In short: you can use, copy, modify, and share it, also in your own projects, as long as you keep the copyright notice and the license. It comes with no warranty. See the [LICENSE](LICENSE) file for the full text.
 

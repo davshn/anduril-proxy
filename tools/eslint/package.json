@@ -1,7 +1,7 @@
 {
-  "name": "narsil-proxy-eslint",
+  "name": "anduril-proxy-eslint",
   "private": true,
-  "description": "ESLint for narsil-proxy, isolated so typescript-eslint runs on TypeScript 6 while the app uses TypeScript 7.",
+  "description": "ESLint for anduril-proxy, isolated so typescript-eslint runs on TypeScript 6 while the app uses TypeScript 7.",
   "type": "module",
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -38,7 +38,7 @@ function addDays(d: Date, days: number): Date {
 /**
  * Checks a weekly series and moves the meeting to its first real occurrence: the first chosen
  * day on or after its date, at the same local time. Calendars disagree on a start that does not
- * match the pattern, so Narsil never sends one.
+ * match the pattern, so Anduril never sends one.
  */
 export function planWeekly(start: Date, end: Date, repeat: WeeklyRepeat): { start: Date; end: Date; repeat: WeeklyRepeat } {
   const days = WEEKDAYS.filter((day) => repeat.days.includes(day))

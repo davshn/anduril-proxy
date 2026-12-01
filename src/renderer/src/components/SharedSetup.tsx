@@ -11,7 +11,7 @@ export function SharedSetup(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    void window.narsil.getSharedStatus().then((result) => setStatus(result.status))
+    void window.anduril.getSharedStatus().then((result) => setStatus(result.status))
   }, [])
 
   async function run(label: NonNullable<typeof busy>, call: () => Promise<SharedResult>): Promise<boolean> {
@@ -35,7 +35,7 @@ export function SharedSetup(): React.JSX.Element {
           className="setup__shared"
           onSubmit={(e) => {
             e.preventDefault()
-            void run('config', () => window.narsil.setSharedConfig(url, key)).then((ok) => {
+            void run('config', () => window.anduril.setSharedConfig(url, key)).then((ok) => {
               if (!ok) return
               setEditing(false)
               setUrl('')
@@ -87,7 +87,7 @@ export function SharedSetup(): React.JSX.Element {
                 type="button"
                 className="link-btn"
                 disabled={busy !== null}
-                onClick={() => void run('sign-out', () => window.narsil.sharedSignOut())}
+                onClick={() => void run('sign-out', () => window.anduril.sharedSignOut())}
               >
                 Cerrar sesión
               </button>
@@ -98,7 +98,7 @@ export function SharedSetup(): React.JSX.Element {
                 type="button"
                 className="btn btn--primary"
                 disabled={busy !== null}
-                onClick={() => void run('sign-in', () => window.narsil.sharedSignIn())}
+                onClick={() => void run('sign-in', () => window.anduril.sharedSignIn())}
               >
                 {busy === 'sign-in' ? 'Esperando a tu navegador…' : 'Iniciar sesión con Google'}
               </button>

@@ -1,8 +1,8 @@
-import type { NarsilApi } from '../shared/types'
+import type { AndurilApi } from '../shared/types'
 
 declare global {
   interface Window {
-    narsil: NarsilApi
+    anduril: AndurilApi
   }
 }
 

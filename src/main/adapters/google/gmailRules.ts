@@ -8,7 +8,7 @@ import { GMAIL_SETTINGS_SCOPE } from '../googleAuth'
 const INBOX = 'INBOX'
 const TRASH = 'TRASH'
 const UNNAMED = 'Filtro de Gmail'
-/** Criteria Narsil never writes; a filter using any of them is read-only in Narsil. */
+/** Criteria Anduril never writes; a filter using any of them is read-only in Anduril. */
 const FOREIGN_CRITERIA = ['to', 'negatedQuery', 'hasAttachment', 'excludeChats', 'size', 'sizeComparison'] as const
 const INSUFFICIENT_REASONS = new Set(['insufficientPermissions', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT'])
 
@@ -29,7 +29,7 @@ export function filterRequestBody(rule: NewServerRule): gmail_v1.Schema$Filter {
 
 const same = (ids: string[], expected: string[]): boolean => ids.length === expected.length && ids.every((id, i) => id === expected[i])
 
-/** The rule a Gmail filter is, or a read-only best guess when Narsil never writes that filter. */
+/** The rule a Gmail filter is, or a read-only best guess when Anduril never writes that filter. */
 export function filterToServerRule(filter: gmail_v1.Schema$Filter, accountId: string, labels: Map<string, string>): ServerRule | null {
   if (!filter.id) return null
   const criteria = filter.criteria ?? {}
@@ -42,7 +42,7 @@ export function filterToServerRule(filter: gmail_v1.Schema$Filter, accountId: st
   else if (same(add, [TRASH]) && remove.length === 0) action = 'delete'
   else if (userLabel && add.length === 1 && same(remove, [INBOX])) action = 'move'
   const foreign = FOREIGN_CRITERIA.some((key) => Boolean(criteria[key])) || Boolean(filter.action?.forward)
-  const managedByNarsil = action !== null && !foreign && Object.values(conditions).some((v) => v.trim() !== '')
+  const managedByAnduril = action !== null && !foreign && Object.values(conditions).some((v) => v.trim() !== '')
   const shown: ServerRuleAction = action ?? (add.includes(TRASH) ? 'delete' : userLabel ? 'move' : 'archive')
   return {
     id: filter.id,
@@ -51,7 +51,7 @@ export function filterToServerRule(filter: gmail_v1.Schema$Filter, accountId: st
     conditions,
     action: shown,
     ...(shown === 'move' && userLabel ? { folderId: userLabel, folderName: labels.get(userLabel) ?? '' } : {}),
-    managedByNarsil
+    managedByAnduril
   }
 }
 

@@ -39,7 +39,7 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
   }
 
   function changeSettings(account: Account, next: AccountSettings): void {
-    void run(`settings-${account.id}`, () => window.narsil.setAccountSettings(account.id, next))
+    void run(`settings-${account.id}`, () => window.anduril.setAccountSettings(account.id, next))
   }
 
   function addButton(provider: ProviderKind, configured: boolean): React.JSX.Element {
@@ -50,7 +50,7 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
         className="btn btn--primary"
         disabled={busy !== null || !configured}
         title={configured ? undefined : `Primero completa el paso de ${PROVIDER_NAME[provider]}.`}
-        onClick={() => void run(label, () => window.narsil.addAccount(provider))}
+        onClick={() => void run(label, () => window.anduril.addAccount(provider))}
       >
         {busy === label ? 'Esperando a tu navegador…' : `Agregar cuenta de ${PROVIDER_NAME[provider]}`}
       </button>
@@ -71,7 +71,7 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
             type="button"
             className="btn btn--primary"
             disabled={busy !== null}
-            onClick={() => void run('client', () => window.narsil.importGoogleClient())}
+            onClick={() => void run('client', () => window.anduril.importGoogleClient())}
           >
             {status.hasGoogleClient ? 'Reemplazar archivo de cliente' : 'Elegir archivo de cliente'}
           </button>
@@ -86,7 +86,7 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
             className="setup__key"
             onSubmit={(e) => {
               e.preventDefault()
-              void run('client-id', () => window.narsil.setMicrosoftClientId(clientId.trim())).then((ok) => {
+              void run('client-id', () => window.anduril.setMicrosoftClientId(clientId.trim())).then((ok) => {
                 if (ok) setClientId('')
               })
             }}
@@ -110,7 +110,8 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
         <li className={status.accounts.length > 0 ? 'step step--done' : 'step'}>
           <h3>Cuentas</h3>
           <p>
-            Tu navegador se abre para que autorices a Narsil a leer tu correo, actuar sobre él, administrar sus reglas y leer tu calendario.
+            Tu navegador se abre para que autorices a Anduril a leer tu correo, actuar sobre él, administrar sus reglas y leer tu
+            calendario.
           </p>
           {status.accounts.length === 0 ? (
             <p className="accounts__empty">Aún no has agregado ninguna cuenta.</p>
@@ -127,11 +128,11 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
                     className="link-btn"
                     disabled={busy !== null}
                     aria-label={`Quitar ${account.email}`}
-                    onClick={() => void run(`remove-${account.id}`, () => window.narsil.removeAccount(account.id))}
+                    onClick={() => void run(`remove-${account.id}`, () => window.anduril.removeAccount(account.id))}
                   >
                     {busy === `remove-${account.id}` ? 'Quitando…' : 'Quitar'}
                   </button>
-                  <div className="account__settings" role="group" aria-label={`Qué revisa Narsil en ${account.email}`}>
+                  <div className="account__settings" role="group" aria-label={`Qué revisa Anduril en ${account.email}`}>
                     <label className="account__toggle">
                       <input
                         type="checkbox"
@@ -176,7 +177,7 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
             className="setup__key"
             onSubmit={(e) => {
               e.preventDefault()
-              void run('key', () => window.narsil.setAnthropicKey(key)).then(() => setKey(''))
+              void run('key', () => window.anduril.setAnthropicKey(key)).then(() => setKey(''))
             }}
           >
             <input

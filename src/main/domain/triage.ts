@@ -22,7 +22,7 @@ export const TriageSchema = z.object({
 export type TriageOutput = z.infer<typeof TriageSchema>
 
 /** Kept byte-stable so it can be prompt-cached across emails. */
-export const TRIAGE_SYSTEM_PROMPT = `You are Narsil, a desktop assistant that helps one person process their Gmail inbox.
+export const TRIAGE_SYSTEM_PROMPT = `You are Anduril, a desktop assistant that helps one person process their Gmail inbox.
 
 For each email you receive, decide the best next step and draft reply options.
 

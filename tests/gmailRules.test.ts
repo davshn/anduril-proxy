@@ -74,7 +74,7 @@ describe('Gmail filter request bodies', () => {
       action: 'move',
       folderId: 'Label_1',
       folderName: 'Compras',
-      managedByNarsil: true
+      managedByAnduril: true
     })
   })
 
@@ -103,7 +103,7 @@ describe('Gmail filter list mapping', () => {
         name: 'Remitente contiene "a.example"',
         conditions: { from: 'a.example', subject: '', body: '' },
         action: 'archive',
-        managedByNarsil: true
+        managedByAnduril: true
       },
       {
         id: 'f2',
@@ -111,7 +111,7 @@ describe('Gmail filter list mapping', () => {
         name: 'Asunto contiene "promo"',
         conditions: { from: '', subject: 'promo', body: '' },
         action: 'delete',
-        managedByNarsil: true
+        managedByAnduril: true
       },
       {
         id: 'f3',
@@ -121,13 +121,13 @@ describe('Gmail filter list mapping', () => {
         action: 'move',
         folderId: 'Label_1',
         folderName: 'Compras',
-        managedByNarsil: true
+        managedByAnduril: true
       }
     ])
     expect(api.users.settings.filters.list).toHaveBeenCalledWith({ userId: 'me' })
   })
 
-  it('shows filters Narsil cannot map as read-only', async () => {
+  it('shows filters Anduril cannot map as read-only', async () => {
     api.users.settings.filters.list.mockResolvedValueOnce({
       data: {
         filter: [
@@ -141,7 +141,7 @@ describe('Gmail filter list mapping', () => {
 
     const listed = await rules().list()
 
-    expect(listed.map((r) => [r.id, r.managedByNarsil])).toEqual([
+    expect(listed.map((r) => [r.id, r.managedByAnduril])).toEqual([
       ['u1', false],
       ['u2', false],
       ['u3', false],

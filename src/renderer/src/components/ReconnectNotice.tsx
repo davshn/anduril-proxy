@@ -5,7 +5,7 @@ interface ReconnectNoticeProps {
   account: Account
 }
 
-/** Shown for an account connected before Narsil asked for the rule and calendar write permissions. */
+/** Shown for an account connected before Anduril asked for the rule and calendar write permissions. */
 export function ReconnectNotice({ account }: ReconnectNoticeProps): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -13,7 +13,7 @@ export function ReconnectNotice({ account }: ReconnectNoticeProps): React.JSX.El
   async function reconnect(): Promise<void> {
     setBusy(true)
     setError(null)
-    const result = await window.narsil.reconnectAccount(account.id)
+    const result = await window.anduril.reconnectAccount(account.id)
     setBusy(false)
     if (!result.ok) setError(result.error ?? 'No se pudo reconectar la cuenta.')
   }

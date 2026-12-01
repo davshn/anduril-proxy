@@ -42,7 +42,7 @@ export function Tasks({ tasks, onResult }: TasksProps): React.JSX.Element {
           initialProject={editing === 'new' && activeFilter !== NO_PROJECT ? activeFilter : undefined}
           onCancel={() => setEditing(null)}
           onSave={async (input) => {
-            const result = await window.narsil.saveTask(input)
+            const result = await window.anduril.saveTask(input)
             onResult(result)
             if (result.ok) setEditing(null)
             return result.ok ? null : (result.error ?? 'No se pudo guardar la tarea.')
@@ -95,7 +95,7 @@ export function Tasks({ tasks, onResult }: TasksProps): React.JSX.Element {
                     <select
                       value={task.status}
                       aria-label={`Estado de "${task.name}"`}
-                      onChange={(e) => void call(window.narsil.setTaskStatus(task.id, e.target.value as PendingTask['status']))}
+                      onChange={(e) => void call(window.anduril.setTaskStatus(task.id, e.target.value as PendingTask['status']))}
                     >
                       {TASK_STATUSES.map((status) => (
                         <option key={status} value={status}>
@@ -115,7 +115,7 @@ export function Tasks({ tasks, onResult }: TasksProps): React.JSX.Element {
                           className="link-btn link-btn--danger"
                           onClick={() => {
                             setConfirming(null)
-                            void call(window.narsil.deleteTask(task.id))
+                            void call(window.anduril.deleteTask(task.id))
                           }}
                         >
                           Sí, eliminar

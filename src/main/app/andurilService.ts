@@ -35,7 +35,7 @@ const CALENDAR_POLL_MS = 5 * 60_000
 const REMINDER_TICK_MS = 15_000
 const MAX_ACTIVITY = 50
 
-export interface NarsilEvents {
+export interface AndurilEvents {
   inboxChanged(items: InboxItem[]): void
   meetingsChanged(meetings: Meeting[]): void
   reminder(alert: ReminderAlert): void
@@ -57,9 +57,9 @@ export interface Providers {
   microsoft: ProviderAuth & { saveClientId(clientId: string): void }
 }
 
-export interface NarsilDeps {
+export interface AndurilDeps {
   store: SecretStore
-  events: NarsilEvents
+  events: AndurilEvents
   rules: RulesRepository
   accounts: AccountRegistry
   providers: Providers
@@ -100,13 +100,13 @@ interface RuleListState {
 
 const UNKNOWN_ACCOUNT = 'Esta cuenta ya no está conectada.'
 const REMOVED_DURING_RECONNECT = 'Quitaste esta cuenta mientras se reconectaba.'
-const READ_ONLY_RULE = 'Esta regla se creó fuera de Narsil y no se puede editar aquí; solo se puede borrar.'
+const READ_ONLY_RULE = 'Esta regla se creó fuera de Anduril y no se puede editar aquí; solo se puede borrar.'
 
 const itemKey = (accountId: string, messageId: string): string => `${accountId}:${messageId}`
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-/** Longest meeting title and location Narsil sends; the IPC layer enforces the same bounds. */
+/** Longest meeting title and location Anduril sends; the IPC layer enforces the same bounds. */
 export const MAX_MEETING_TITLE = 200
 export const MAX_MEETING_LOCATION = 200
 
@@ -138,9 +138,9 @@ function validMeeting(input: NewMeeting): NewMeeting {
  * Application core: polls every connected account's mail and calendar, triages mail
  * with Claude, applies user rules and fires meeting reminders.
  */
-export class NarsilService {
+export class AndurilService {
   private readonly store: SecretStore
-  private readonly events: NarsilEvents
+  private readonly events: AndurilEvents
   private readonly rulesRepo: RulesRepository
   private readonly accounts: AccountRegistry
   private readonly providers: Providers
@@ -189,7 +189,7 @@ export class NarsilService {
   /** One reconnect sign-in per account; a second click joins it. */
   private readonly reconnecting = new Map<string, Promise<void>>()
 
-  constructor(deps: NarsilDeps) {
+  constructor(deps: AndurilDeps) {
     this.store = deps.store
     this.events = deps.events
     this.rulesRepo = deps.rules
@@ -340,7 +340,7 @@ export class NarsilService {
     const connected = this.requireConnected(input.accountId)
     const replacing = input.id
     const previous = replacing ? this.serverRuleLists.get(input.accountId)?.rules.find((r) => r.id === replacing) : undefined
-    if (previous && !previous.managedByNarsil) throw new Error(READ_ONLY_RULE)
+    if (previous && !previous.managedByAnduril) throw new Error(READ_ONLY_RULE)
     const enabled = input.enabled ?? previous?.enabled
     const rule = normalizeServerRule(enabled === undefined ? input : { ...input, enabled })
     const rules = connected.connection.rules
@@ -453,7 +453,7 @@ export class NarsilService {
   }
 
   /**
-   * The account applies a new rule only to mail that arrives later, so Narsil runs it once on
+   * The account applies a new rule only to mail that arrives later, so Anduril runs it once on
    * the emails of that account it lists now, logging each in the recent activity.
    */
   private async applyServerRuleOnce(connected: Connected, rule: NewServerRule): Promise<void> {
@@ -858,7 +858,7 @@ export class NarsilService {
       const listedAt = Date.now()
       const ids = await connection.mail.listUnread(account.settings)
       if (!this.isLive(connected)) return
-      // Mail received before the account's first load was there before Narsil; only later mail is news.
+      // Mail received before the account's first load was there before Anduril; only later mail is news.
       // The list holds a limited window, so this is judged by when an email arrived, not by
       // whether it was listed before.
       const since = this.firstLoadAt.get(account.id)

@@ -53,7 +53,7 @@ interface Conversion {
 }
 
 interface RulesProps {
-  /** Local rules, kept running in Narsil until each is moved to an account. */
+  /** Local rules, kept running in Anduril until each is moved to an account. */
   rules: Rule[]
   /** Gmail filters and Outlook inbox rules of each connected account. */
   serverRules: AccountRules[]
@@ -74,7 +74,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
   const [confirmDelete, setConfirmDelete] = useState<{ accountId: string; ruleId: string } | null>(null)
 
   useEffect(() => {
-    void window.narsil.reloadServerRules()
+    void window.anduril.reloadServerRules()
   }, [])
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
     return result.ok
   }
 
-  const save = (input: ServerRuleInput): Promise<boolean> => act(() => window.narsil.saveServerRule(input), setError)
+  const save = (input: ServerRuleInput): Promise<boolean> => act(() => window.anduril.saveServerRule(input), setError)
 
   const setCondition = (field: keyof ServerRuleInput['conditions'], value: string): void =>
     setDraft((d) => (d ? { ...d, conditions: { ...d.conditions, [field]: value } } : d))
@@ -145,7 +145,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
             <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Opcional" />
           </label>
           {draftAccount?.provider === 'google' && (
-            <p className="rule-form__hint">Gmail no guarda nombres de filtros: Narsil lo mostrará con sus condiciones.</p>
+            <p className="rule-form__hint">Gmail no guarda nombres de filtros: Anduril lo mostrará con sus condiciones.</p>
           )}
           <label>
             Remitente contiene
@@ -241,15 +241,15 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
                 <ul className="rule-list">
                   {group.rules.map((rule) => {
                     const confirming = confirmDelete?.accountId === rule.accountId && confirmDelete.ruleId === rule.id
-                    const classes = ['rule', !rule.managedByNarsil && 'rule--foreign', rule.enabled === false && 'rule--off']
+                    const classes = ['rule', !rule.managedByAnduril && 'rule--foreign', rule.enabled === false && 'rule--off']
                     return (
                       <li key={rule.id} className={classes.filter(Boolean).join(' ')}>
                         <div className="rule__text">
                           <span className="rule__name">{rule.name}</span>
                           <span className="rule__when">
-                            {rule.managedByNarsil
+                            {rule.managedByAnduril
                               ? `${describeConditions(rule.conditions)}: ${describeServerRuleAction(rule)}`
-                              : 'Creada fuera de Narsil. Solo puedes borrarla.'}
+                              : 'Creada fuera de Anduril. Solo puedes borrarla.'}
                           </span>
                           {rule.enabled === false && <span className="rule__state">Desactivada en Outlook</span>}
                         </div>
@@ -261,7 +261,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
                               className="link-btn link-btn--danger"
                               disabled={busy}
                               onClick={() =>
-                                void act(() => window.narsil.deleteServerRule(rule.accountId, rule.id), setListError).then(() =>
+                                void act(() => window.anduril.deleteServerRule(rule.accountId, rule.id), setListError).then(() =>
                                   setConfirmDelete(null)
                                 )
                               }
@@ -274,7 +274,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
                           </div>
                         ) : (
                           <div className="rule__controls">
-                            {rule.managedByNarsil && (
+                            {rule.managedByAnduril && (
                               <button
                                 type="button"
                                 className="link-btn"
@@ -315,7 +315,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
         <>
           <h3 className="rules__subhead">Reglas locales</h3>
           <p className="rule-group__note">
-            Solo funcionan mientras Narsil está abierto en este equipo. Pásalas a una cuenta para que funcionen siempre.
+            Solo funcionan mientras Anduril está abierto en este equipo. Pásalas a una cuenta para que funcionen siempre.
           </p>
           <ul className="rule-list">
             {rules.map((rule) => (
@@ -334,7 +334,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
                         type="checkbox"
                         checked={rule.enabled}
                         disabled={busy}
-                        onChange={() => void act(() => window.narsil.saveRule({ ...rule, enabled: !rule.enabled }), setListError)}
+                        onChange={() => void act(() => window.anduril.saveRule({ ...rule, enabled: !rule.enabled }), setListError)}
                       />
                       Activa
                     </label>
@@ -354,7 +354,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
                       type="button"
                       className="link-btn link-btn--danger"
                       disabled={busy}
-                      onClick={() => void act(() => window.narsil.deleteRule(rule.id), setListError)}
+                      onClick={() => void act(() => window.anduril.deleteRule(rule.id), setListError)}
                     >
                       Borrar
                     </button>
@@ -371,7 +371,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
                     onCancel={() => setConversion(null)}
                     onConvert={() => {
                       const { ruleId, confirmEnabled: _confirmed, ...target } = conversion
-                      void act(() => window.narsil.convertLocalRule(ruleId, target), setError).then((ok) => ok && setConversion(null))
+                      void act(() => window.anduril.convertLocalRule(ruleId, target), setError).then((ok) => ok && setConversion(null))
                     }}
                   />
                 )}

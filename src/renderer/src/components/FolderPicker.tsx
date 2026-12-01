@@ -23,7 +23,7 @@ export function FolderPicker({ accountId, selectedId, busy = false, onPick, onCa
     let current = true
     setFolders(null)
     setError(null)
-    void window.narsil.listFolders(accountId).then((result) => {
+    void window.anduril.listFolders(accountId).then((result) => {
       if (!current) return
       if (result.ok) setFolders(result.folders ?? [])
       else setError(result.error ?? 'No se pudieron cargar las carpetas.')
@@ -36,7 +36,7 @@ export function FolderPicker({ accountId, selectedId, busy = false, onPick, onCa
   async function create(name: string): Promise<void> {
     setCreating(true)
     setError(null)
-    const result = await window.narsil.createFolder(accountId, name)
+    const result = await window.anduril.createFolder(accountId, name)
     setCreating(false)
     if (!result.ok || !result.folder) {
       setError(result.error ?? 'No se pudo crear la carpeta.')

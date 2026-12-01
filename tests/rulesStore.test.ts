@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { Rule } from '@shared/types'
 
-const dir = mkdtempSync(join(tmpdir(), 'narsil-rules-'))
+const dir = mkdtempSync(join(tmpdir(), 'anduril-rules-'))
 vi.mock('electron', () => ({ app: { getPath: () => dir } }))
 
 const { RulesFileStore } = await import('../src/main/adapters/rulesStore')

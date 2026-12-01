@@ -8,6 +8,6 @@ import { mcpDiscoveryFile } from './protocol'
 createBridge(mcpDiscoveryFile(process.env, homedir()))
   .connect(new StdioServerTransport())
   .catch((error: unknown) => {
-    console.error('narsil-mcp could not start:', error)
+    console.error('anduril-mcp could not start:', error)
     process.exit(1)
   })

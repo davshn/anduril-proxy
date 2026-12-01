@@ -89,7 +89,7 @@ export function EmailCard({ item, accountLabel, highlighted = false, onAction, o
         <p className="mail__summary">
           {triage.summary}
           <span className="mail__advice">
-            Narsil sugiere <strong>{ACTION_LABEL[triage.recommendedAction].toLowerCase()}</strong>: {triage.reason}
+            Anduril sugiere <strong>{ACTION_LABEL[triage.recommendedAction].toLowerCase()}</strong>: {triage.reason}
           </span>
         </p>
       ) : (

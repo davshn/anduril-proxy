@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto'
 import { CodeChallengeMethod, type Credentials, type OAuth2Client } from 'google-auth-library'
 import { z } from 'zod'
 
-/** Lets Narsil manage Gmail filters, which hold the user's rules. */
+/** Lets Anduril manage Gmail filters, which hold the user's rules. */
 export const GMAIL_SETTINGS_SCOPE = 'https://www.googleapis.com/auth/gmail.settings.basic'
 
 /**
@@ -95,11 +95,11 @@ function waitForCode(server: Server, state: string, openBrowser: () => Promise<v
       const error = url.searchParams.get('error')
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
       if (error || !code) {
-        res.end('<h2>Narsil no pudo conectarse a Google.</h2><p>Ya puedes cerrar esta pestaña.</p>')
+        res.end('<h2>Anduril no pudo conectarse a Google.</h2><p>Ya puedes cerrar esta pestaña.</p>')
         fail(new Error(`Falló el inicio de sesión en Google: ${error ?? 'no se recibió código de autorización'}`))
         return
       }
-      res.end('<h2>Narsil está conectado a Google.</h2><p>Ya puedes cerrar esta pestaña.</p>')
+      res.end('<h2>Anduril está conectado a Google.</h2><p>Ya puedes cerrar esta pestaña.</p>')
       clearTimeout(timer)
       resolve(code)
     })

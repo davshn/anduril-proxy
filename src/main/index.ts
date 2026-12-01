@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { themeAt } from '@shared/dayNight'
 import {
   IPC,
   TASK_STATUSES,
@@ -21,7 +20,8 @@ import {
   type TasksResult
 } from '@shared/types'
 import { SecureStore } from './adapters/secureStore'
-import { MAX_MEETING_LOCATION, MAX_MEETING_TITLE, NarsilService, type NarsilEvents } from './app/narsilService'
+import { moveLegacyUserData } from './adapters/legacyUserData'
+import { MAX_MEETING_LOCATION, MAX_MEETING_TITLE, AndurilService, type AndurilEvents } from './app/andurilService'
 import { AccountRegistry, AccountSettingsSchema, migrateLegacyGoogleTokens } from './app/accounts'
 import { RulesFileStore } from './adapters/rulesStore'
 import { TasksFileStore } from './adapters/tasksStore'
@@ -45,7 +45,7 @@ const MARGIN = 16
 
 let win: BrowserWindow | null = null
 let tray: Tray | null = null
-let service: NarsilService | null = null
+let service: AndurilService | null = null
 let mcp: McpPipeServer | null = null
 let sharedSync: SharedSync | null = null
 
@@ -106,7 +106,7 @@ function resourcePath(name: string): string {
   return app.isPackaged ? join(process.resourcesPath, 'icons', name) : join(app.getAppPath(), 'resources', name)
 }
 
-/** narsilPet's app icon, scaled for the notification area. */
+/** The app icon, scaled for the notification area. */
 /** The macOS menu bar is about 22 points tall, so its icon is smaller than a Windows tray icon. */
 const TRAY_SIZE = process.platform === 'darwin' ? 18 : 32
 
@@ -114,33 +114,25 @@ function trayIcon(): Electron.NativeImage {
   return nativeImage.createFromPath(resourcePath('icon.png')).resize({ width: TRAY_SIZE, height: TRAY_SIZE, quality: 'best' })
 }
 
-const faces = new Map<string, Electron.NativeImage>()
+let face: Electron.NativeImage | null = null
 
-/**
- * Narsil's head and shoulders from her still, in the claro or oscuro variant of the hour: the
- * square at the top of the drawing, the same crop the panel header shows.
- */
+/** Anduril's head, the same drawing in both themes and the one the panel header shows. */
 function notificationIcon(): Electron.NativeImage {
-  const variant = themeAt(new Date()) === 'light' ? 'claro' : 'oscuro'
-  const cached = faces.get(variant)
-  if (cached) return cached
-  const still = nativeImage.createFromPath(resourcePath(`narsil-${variant}.png`))
-  const { width, height } = still.getSize()
-  const side = Math.min(width, height)
-  const face = still.isEmpty() ? trayIcon() : still.crop({ x: Math.floor((width - side) / 2), y: 0, width: side, height: side })
-  faces.set(variant, face)
+  if (face) return face
+  const still = nativeImage.createFromPath(resourcePath('anduril.png'))
+  face = still.isEmpty() ? trayIcon() : still
   return face
 }
 
 function createTray(): void {
   tray = new Tray(trayIcon())
-  tray.setToolTip('Narsil')
+  tray.setToolTip('Anduril')
   const rebuild = (): void => {
     const openAtLogin = app.getLoginItemSettings().openAtLogin
     tray?.setContextMenu(
       Menu.buildFromTemplate([
-        { label: 'Mostrar Narsil', click: () => win?.showInactive() },
-        { label: 'Ocultar Narsil', click: () => win?.hide() },
+        { label: 'Mostrar Anduril', click: () => win?.showInactive() },
+        { label: 'Ocultar Anduril', click: () => win?.hide() },
         { label: 'Revisar ahora', click: () => void service?.refresh() },
         { type: 'separator' },
         {
@@ -327,7 +319,7 @@ const ConvertTargetSchema = z
   .object({ accountId: AccountId, folderId: FolderId.optional(), folderName: z.string().max(500).optional() })
   .optional()
 
-function registerIpc(svc: NarsilService): void {
+function registerIpc(svc: AndurilService): void {
   ipcMain.handle(IPC.getStatus, () => svc.status())
   ipcMain.handle(IPC.getInbox, () => svc.inboxItems())
   ipcMain.handle(IPC.getMeetings, () => svc.upcomingMeetings())
@@ -463,8 +455,8 @@ function registerSharedIpc(shared: SharedAuth, sync: SharedSync, lists: SharedLi
   })
 }
 
-/** Lets Claude reach this Narsil through the MCP bridge (out/main/mcp.js). */
-function startMcp(svc: NarsilService, tasks: TaskList, shared: SharedMcpDeps): void {
+/** Lets Claude reach this Anduril through the MCP bridge (out/main/mcp.js). */
+function startMcp(svc: AndurilService, tasks: TaskList, shared: SharedMcpDeps): void {
   const server = new McpPipeServer(
     createMcpHandlers({ service: svc, tasks, tasksChanged: (list) => send(IPC.tasksChanged, list), shared }),
     {
@@ -475,20 +467,27 @@ function startMcp(svc: NarsilService, tasks: TaskList, shared: SharedMcpDeps): v
     () => {
       mcp = server
     },
-    (error: unknown) => console.error('Narsil could not open the MCP pipe:', error)
+    (error: unknown) => console.error('Anduril could not open the MCP pipe:', error)
   )
 }
 
-if (!app.requestSingleInstanceLock()) {
+// Before the lock below creates userData: the data of the former narsil-proxy folder moves in once.
+const legacy = moveLegacyUserData(app.getPath('userData'))
+if (legacy.kind === 'kept') console.warn(`Left the Narsil data in ${legacy.legacy}: userData already holds Anduril's data.`)
+if (legacy.kind === 'failed') {
+  console.error('Could not move the narsil-proxy data folder:', legacy.error)
+  dialog.showErrorBox('Anduril', 'No se pudieron traer los datos de Narsil. Cierra Narsil y vuelve a abrir Anduril.')
+  app.exit(1)
+} else if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => win?.showInactive())
-  // macOS: clicking the app again (Finder, Spotlight, Launchpad) brings Narsil back.
+  // macOS: clicking the app again (Finder, Spotlight, Launchpad) brings Anduril back.
   app.on('activate', () => win?.showInactive())
 
   void app.whenReady().then(() => {
-    // Windows names toasts after this id; on macOS Narsil lives in the menu bar, not the Dock.
-    if (process.platform === 'win32') app.setAppUserModelId('com.narsil.desktop')
+    // Windows names toasts after this id; on macOS Anduril lives in the menu bar, not the Dock.
+    if (process.platform === 'win32') app.setAppUserModelId('com.anduril.desktop')
     if (process.platform === 'darwin') app.dock?.hide()
     createWindow()
     createTray()
@@ -496,7 +495,7 @@ if (!app.requestSingleInstanceLock()) {
     const store = new SecureStore()
     const accounts = new AccountRegistry(store)
     const google = new GoogleProvider(store)
-    const events: NarsilEvents = {
+    const events: AndurilEvents = {
       inboxChanged: (items) => send(IPC.inboxChanged, items),
       meetingsChanged: (meetings) => send(IPC.meetingsChanged, meetings),
       statusChanged: (status) => send(IPC.statusChanged, status),
@@ -515,7 +514,7 @@ if (!app.requestSingleInstanceLock()) {
         }).show()
       }
     }
-    service = new NarsilService({
+    service = new AndurilService({
       store,
       events,
       rules: new RulesFileStore(),
@@ -551,7 +550,7 @@ if (!app.requestSingleInstanceLock()) {
     startMcp(service, tasks, { apply: (action) => sharedLists.apply(action), refresh: () => sync.refresh(), state: () => sync.state() })
   })
 
-  // Narsil lives in the tray; closing the window does not quit it.
+  // Anduril lives in the tray; closing the window does not quit it.
   app.on('window-all-closed', () => undefined)
   app.on('before-quit', () => {
     service?.stop()

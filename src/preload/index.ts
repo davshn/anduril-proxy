@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { IPC, type NarsilApi } from '@shared/types'
+import { IPC, type AndurilApi } from '@shared/types'
 
 function subscribe<T>(channel: string, listener: (payload: T) => void): () => void {
   const handler = (_event: IpcRendererEvent, payload: T): void => listener(payload)
@@ -7,7 +7,7 @@ function subscribe<T>(channel: string, listener: (payload: T) => void): () => vo
   return () => ipcRenderer.removeListener(channel, handler)
 }
 
-const api: NarsilApi = {
+const api: AndurilApi = {
   getStatus: () => ipcRenderer.invoke(IPC.getStatus),
   importGoogleClient: () => ipcRenderer.invoke(IPC.importGoogleClient),
   setMicrosoftClientId: (clientId) => ipcRenderer.invoke(IPC.setMicrosoftClientId, clientId),
@@ -58,4 +58,4 @@ const api: NarsilApi = {
   onFocusEmail: (listener) => subscribe<string | null | undefined>(IPC.focusEmail, (key) => listener(key ?? null))
 }
 
-contextBridge.exposeInMainWorld('narsil', api)
+contextBridge.exposeInMainWorld('anduril', api)

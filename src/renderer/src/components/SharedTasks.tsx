@@ -60,7 +60,7 @@ export function SharedTasks({ state, onResult, onOpenSetup }: SharedTasksProps):
 
   /** Runs a change and reports it; resolves to whether it was saved. */
   async function act(action: SharedAction): Promise<boolean> {
-    const result = await window.narsil.sharedAction(action)
+    const result = await window.anduril.sharedAction(action)
     onResult(result)
     setError(result.ok ? null : (result.error ?? 'No se pudo guardar el cambio.'))
     return result.ok

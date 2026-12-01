@@ -45,7 +45,7 @@ vi.mock('../src/main/adapters/calendar', () => ({
 
 const { GoogleProvider } = await import('../src/main/adapters/google/provider')
 const { MicrosoftProvider } = await import('../src/main/adapters/microsoft/provider')
-const { NarsilService } = await import('../src/main/app/narsilService')
+const { AndurilService } = await import('../src/main/app/andurilService')
 
 function memoryStore(initial: Record<string, string>): SecretStore & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial))
@@ -72,7 +72,7 @@ function makeService(store: SecretStore, google: unknown, microsoft: unknown) {
     serverRulesChanged: vi.fn(),
     newEmails: vi.fn()
   }
-  const service = new NarsilService({
+  const service = new AndurilService({
     store,
     events,
     rules: { load: () => [], save: vi.fn() } as never,
@@ -105,7 +105,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('NarsilService.addAccount joined by a second click', () => {
+describe('AndurilService.addAccount joined by a second click', () => {
   it('keeps the Google account the first click added: both calls fulfil and nothing is revoked', async () => {
     vi.unstubAllGlobals() // the Google sign-in uses the real fetch to reach its loopback server
     const store = memoryStore({ 'google-client': JSON.stringify({ clientId: 'cid', clientSecret: 's' }) })

@@ -21,7 +21,7 @@ vi.mock('electron', () => ({
 
 const { SecureStore } = await import('../src/main/adapters/secureStore')
 
-const root = mkdtempSync(join(tmpdir(), 'narsil-securestore-'))
+const root = mkdtempSync(join(tmpdir(), 'anduril-securestore-'))
 let count = 0
 
 beforeEach(() => {
