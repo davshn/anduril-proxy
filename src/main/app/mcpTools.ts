@@ -1,4 +1,5 @@
 import { parseToolArgs as parse, type McpToolName } from '../../mcp/protocol'
+import { emailAddress } from '@shared/rules'
 import type { PendingTask } from '@shared/types'
 import type { NarsilService } from './narsilService'
 import type { TaskList } from './tasks'
@@ -64,6 +65,9 @@ export function createMcpHandlers({ service, tasks, tasksChanged, shared }: McpT
         key,
         account: emailOf(email.accountId),
         from: email.from,
+        // Where reply_email sends; a reply address that is not the sender's is a common phishing trick.
+        replyTo: email.replyTo,
+        ...(repliesElsewhere(email.from, email.replyTo) ? { replyToDiffers: true } : {}),
         subject: email.subject,
         snippet: email.snippet,
         receivedAt: email.receivedAt,
@@ -132,8 +136,9 @@ export function createMcpHandlers({ service, tasks, tasksChanged, shared }: McpT
     },
     reply_email: async (args) => {
       const { key, body } = parse('reply_email', args)
+      const to = service.inboxItems().find((item) => item.key === key)?.email.replyTo
       await service.sendReply(key, body)
-      return { replied: key }
+      return { replied: key, ...(to ? { to } : {}) }
     },
     create_meeting: async (args) => {
       const { accountId, ...meeting } = parse('create_meeting', args)
@@ -158,6 +163,20 @@ export function createMcpHandlers({ service, tasks, tasksChanged, shared }: McpT
       return group ? { ...group, account: emailOf(accountId) } : { accountId, account: emailOf(accountId) }
     }
   }
+}
+
+/**
+ * True unless every address a reply goes to is the sender's own. A reply list may name several
+ * addresses, and one that names none cannot be vouched for.
+ */
+function repliesElsewhere(from: string, replyTo: string): boolean {
+  if (replyTo === from) return false
+  const sender = emailAddress(from)
+  const targets = replyTo
+    .toLowerCase()
+    .split(/[\s,;<>"]+/)
+    .filter((part) => part.includes('@'))
+  return targets.length === 0 || targets.some((target) => target !== sender)
 }
 
 /** A condition left out means "no condition on that field". */

@@ -51,19 +51,80 @@ function codePoint(value: number): string {
   return Number.isInteger(value) && value >= 0 && value <= 0x10ffff ? String.fromCodePoint(value) : '�'
 }
 
+/** Longest HTML body Narsil reads; the rest of a longer one is ignored. */
+export const MAX_HTML_CHARS = 1_000_000
+
+/** Longest sender, reply address or subject Narsil keeps. */
+export const MAX_HEADER_CHARS = 2000
+
+/**
+ * Replaces style and script blocks with a space; a block that never closes is left for dropTags.
+ * Email HTML comes from outside senders, so this and dropTags read the text once: a pattern that
+ * rescans the rest of the body at every `<` would freeze Narsil on a crafted message.
+ */
+function dropBlocks(html: string): string {
+  const opening = /<(style|script)/gi
+  const neverCloses = new Set<string>()
+  const out: string[] = []
+  let at = 0
+  for (let match = opening.exec(html); match; match = opening.exec(html)) {
+    const name = (match[1] ?? '').toLowerCase()
+    if (neverCloses.has(name)) continue
+    const tagEnd = html.indexOf('>', opening.lastIndex)
+    if (tagEnd < 0) break
+    const closing = new RegExp(`</${name}>`, 'gi')
+    closing.lastIndex = tagEnd + 1
+    const closed = closing.exec(html)
+    if (!closed) {
+      // Nothing closes this block from here on, so no later search can find a closing tag either.
+      neverCloses.add(name)
+      continue
+    }
+    out.push(html.slice(at, match.index), ' ')
+    at = closed.index + closed[0].length
+    opening.lastIndex = at
+  }
+  out.push(html.slice(at))
+  return out.join('')
+}
+
+/** Replaces every `<...>` with a space. A `<` that never closes and an empty `<>` stay as text. */
+function dropTags(html: string): string {
+  const out: string[] = []
+  let at = 0
+  while (at < html.length) {
+    const open = html.indexOf('<', at)
+    const close = open < 0 ? -1 : html.indexOf('>', open + 1)
+    if (close < 0) break
+    if (close === open + 1) {
+      out.push(html.slice(at, close))
+      at = close
+      continue
+    }
+    out.push(html.slice(at, open), ' ')
+    at = close + 1
+  }
+  out.push(html.slice(at))
+  return out.join('')
+}
+
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
+  return dropTags(dropBlocks(html.slice(0, MAX_HTML_CHARS)).replace(/<br\s*\/?>/gi, '\n'))
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (match, entity: string) => {
       if (entity.startsWith('#x') || entity.startsWith('#X')) return codePoint(parseInt(entity.slice(2), 16))
       if (entity.startsWith('#')) return codePoint(parseInt(entity.slice(1), 10))
       return ENTITIES[entity.toLowerCase()] ?? match
     })
     .replace(/[ \t\u00a0]+/g, ' ')
-    .replace(/\s*\n\s*/g, '\n')
-    .trim()
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+    .join('\n')
+}
+
+/** A header value cut to MAX_HEADER_CHARS, so no later pattern runs over an oversized one. */
+export function boundedHeader(value: string): string {
+  return value.slice(0, MAX_HEADER_CHARS)
 }
 
 /** Opens the message in Gmail on the web, signed in as `mailbox` even when several accounts are. */
@@ -77,7 +138,7 @@ export function gmailWebLink(id: string, mailbox: string): string {
  */
 export function parseMessage(message: GmailMessageLike, accountId: string, mailbox?: string): ParsedEmail {
   const payload = message.payload
-  const from = header(payload, 'From') ?? '(Remitente desconocido)'
+  const from = boundedHeader(header(payload, 'From') ?? '(Remitente desconocido)')
   const internal = Number(message.internalDate)
 
   const plain = findPart(payload, 'text/plain')
@@ -86,14 +147,14 @@ export function parseMessage(message: GmailMessageLike, accountId: string, mailb
   if (plain?.body?.data) bodyText = decodeBase64Url(plain.body.data).trim()
   else if (html?.body?.data) bodyText = htmlToText(decodeBase64Url(html.body.data))
 
-  const replyTo = header(payload, 'Reply-To') ?? from
+  const replyTo = boundedHeader(header(payload, 'Reply-To') ?? from)
   const parsed: ParsedEmail = {
     summary: {
       id: message.id ?? '',
       accountId,
       threadId: message.threadId ?? '',
       from,
-      subject: header(payload, 'Subject')?.trim() || '(Sin asunto)',
+      subject: boundedHeader(header(payload, 'Subject')?.trim() || '(Sin asunto)'),
       snippet: message.snippet ?? '',
       receivedAt: new Date(Number.isFinite(internal) && internal > 0 ? internal : Date.now()).toISOString(),
       replyTo

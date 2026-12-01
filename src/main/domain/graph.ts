@@ -1,5 +1,5 @@
 import type { Meeting } from '@shared/types'
-import { htmlToText, type ParsedEmail } from './email'
+import { boundedHeader, htmlToText, type ParsedEmail } from './email'
 
 /** The subset of Microsoft Graph types that Narsil reads. Every field may be missing or null. */
 export interface GraphRecipientLike {
@@ -53,8 +53,8 @@ function formatRecipient(recipient: GraphRecipientLike | null | undefined): stri
 }
 
 export function parseGraphMessage(message: GraphMessageLike, accountId: string): ParsedEmail {
-  const from = formatRecipient(message.from) ?? '(Remitente desconocido)'
-  const replyTo = formatRecipient(message.replyTo?.[0]) ?? from
+  const from = boundedHeader(formatRecipient(message.from) ?? '(Remitente desconocido)')
+  const replyTo = boundedHeader(formatRecipient(message.replyTo?.[0]) ?? from)
   const content = message.body?.content ?? ''
   const bodyText = message.body?.contentType?.toLowerCase() === 'html' ? htmlToText(content) : content.trim()
 
@@ -65,7 +65,7 @@ export function parseGraphMessage(message: GraphMessageLike, accountId: string):
       threadId: message.conversationId ?? '',
       from,
       replyTo,
-      subject: message.subject?.trim() || '(Sin asunto)',
+      subject: boundedHeader(message.subject?.trim() || '(Sin asunto)'),
       snippet: message.bodyPreview ?? '',
       receivedAt: (parseUtc(message.receivedDateTime) ?? new Date()).toISOString()
     },
