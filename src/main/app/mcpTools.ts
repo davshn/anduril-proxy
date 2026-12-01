@@ -1,13 +1,13 @@
 import { parseToolArgs as parse, type McpToolName } from '../../mcp/protocol'
 import { emailAddress } from '@shared/rules'
 import type { PendingTask } from '@shared/types'
-import type { NarsilService } from './narsilService'
+import type { AndurilService } from './andurilService'
 import type { TaskList } from './tasks'
 import { createSharedMcpHandlers, type SharedMcpDeps } from './mcpSharedTools'
 
 /** What the bridge may use of the service: never accounts, credentials or settings. */
 export type McpServiceView = Pick<
-  NarsilService,
+  AndurilService,
   | 'status'
   | 'inboxItems'
   | 'upcomingMeetings'

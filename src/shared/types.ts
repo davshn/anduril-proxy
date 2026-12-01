@@ -123,14 +123,14 @@ export interface NewServerRule {
 }
 
 /**
- * A Gmail filter or an Outlook inbox rule. When `managedByNarsil` is false Narsil could not map
+ * A Gmail filter or an Outlook inbox rule. When `managedByAnduril` is false Narsil could not map
  * it (it was made outside Narsil with other conditions or actions): it is read-only and can
  * only be deleted. Gmail filters have no name, so theirs is generated from the conditions.
  */
 export interface ServerRule extends NewServerRule {
   id: string
   accountId: string
-  managedByNarsil: boolean
+  managedByAnduril: boolean
 }
 
 /** A server rule as the user edits it; with `id` it replaces that rule (remove, then create). */
@@ -374,7 +374,7 @@ export interface FolderResult extends ActionResult {
   folder?: MailFolder
 }
 
-export interface NarsilApi {
+export interface AndurilApi {
   getStatus(): Promise<AppStatus>
   importGoogleClient(): Promise<ActionResult>
   setMicrosoftClientId(clientId: string): Promise<ActionResult>
@@ -447,52 +447,52 @@ export interface NarsilApi {
 }
 
 export const IPC = {
-  getStatus: 'narsil:get-status',
-  importGoogleClient: 'narsil:import-google-client',
-  setMicrosoftClientId: 'narsil:set-microsoft-client-id',
-  addAccount: 'narsil:add-account',
-  removeAccount: 'narsil:remove-account',
-  setAnthropicKey: 'narsil:set-anthropic-key',
-  getInbox: 'narsil:get-inbox',
-  getMeetings: 'narsil:get-meetings',
-  createMeeting: 'narsil:create-meeting',
-  refresh: 'narsil:refresh',
-  applyAction: 'narsil:apply-action',
-  listFolders: 'narsil:list-folders',
-  createFolder: 'narsil:create-folder',
-  setAccountSettings: 'narsil:set-account-settings',
-  sendReply: 'narsil:send-reply',
-  setExpanded: 'narsil:set-expanded',
-  getRules: 'narsil:get-rules',
-  saveRule: 'narsil:save-rule',
-  deleteRule: 'narsil:delete-rule',
-  getRuleActivity: 'narsil:get-rule-activity',
-  getServerRules: 'narsil:get-server-rules',
-  reloadServerRules: 'narsil:reload-server-rules',
-  saveServerRule: 'narsil:save-server-rule',
-  deleteServerRule: 'narsil:delete-server-rule',
-  convertLocalRule: 'narsil:convert-local-rule',
-  reconnectAccount: 'narsil:reconnect-account',
-  getTasks: 'narsil:get-tasks',
-  saveTask: 'narsil:save-task',
-  setTaskStatus: 'narsil:set-task-status',
-  deleteTask: 'narsil:delete-task',
-  getSharedStatus: 'narsil:get-shared-status',
-  setSharedConfig: 'narsil:set-shared-config',
-  sharedSignIn: 'narsil:shared-sign-in',
-  sharedSignOut: 'narsil:shared-sign-out',
-  getSharedState: 'narsil:get-shared-state',
-  refreshShared: 'narsil:refresh-shared',
-  sharedChanged: 'narsil:shared-changed',
-  sharedAction: 'narsil:shared-action',
-  serverRulesChanged: 'narsil:server-rules-changed',
-  rulesChanged: 'narsil:rules-changed',
-  tasksChanged: 'narsil:tasks-changed',
-  ruleActivityChanged: 'narsil:rule-activity-changed',
-  inboxChanged: 'narsil:inbox-changed',
-  meetingsChanged: 'narsil:meetings-changed',
-  reminder: 'narsil:reminder',
-  statusChanged: 'narsil:status-changed',
-  focusEmail: 'narsil:focus-email',
-  focusShared: 'narsil:focus-shared'
+  getStatus: 'anduril:get-status',
+  importGoogleClient: 'anduril:import-google-client',
+  setMicrosoftClientId: 'anduril:set-microsoft-client-id',
+  addAccount: 'anduril:add-account',
+  removeAccount: 'anduril:remove-account',
+  setAnthropicKey: 'anduril:set-anthropic-key',
+  getInbox: 'anduril:get-inbox',
+  getMeetings: 'anduril:get-meetings',
+  createMeeting: 'anduril:create-meeting',
+  refresh: 'anduril:refresh',
+  applyAction: 'anduril:apply-action',
+  listFolders: 'anduril:list-folders',
+  createFolder: 'anduril:create-folder',
+  setAccountSettings: 'anduril:set-account-settings',
+  sendReply: 'anduril:send-reply',
+  setExpanded: 'anduril:set-expanded',
+  getRules: 'anduril:get-rules',
+  saveRule: 'anduril:save-rule',
+  deleteRule: 'anduril:delete-rule',
+  getRuleActivity: 'anduril:get-rule-activity',
+  getServerRules: 'anduril:get-server-rules',
+  reloadServerRules: 'anduril:reload-server-rules',
+  saveServerRule: 'anduril:save-server-rule',
+  deleteServerRule: 'anduril:delete-server-rule',
+  convertLocalRule: 'anduril:convert-local-rule',
+  reconnectAccount: 'anduril:reconnect-account',
+  getTasks: 'anduril:get-tasks',
+  saveTask: 'anduril:save-task',
+  setTaskStatus: 'anduril:set-task-status',
+  deleteTask: 'anduril:delete-task',
+  getSharedStatus: 'anduril:get-shared-status',
+  setSharedConfig: 'anduril:set-shared-config',
+  sharedSignIn: 'anduril:shared-sign-in',
+  sharedSignOut: 'anduril:shared-sign-out',
+  getSharedState: 'anduril:get-shared-state',
+  refreshShared: 'anduril:refresh-shared',
+  sharedChanged: 'anduril:shared-changed',
+  sharedAction: 'anduril:shared-action',
+  serverRulesChanged: 'anduril:server-rules-changed',
+  rulesChanged: 'anduril:rules-changed',
+  tasksChanged: 'anduril:tasks-changed',
+  ruleActivityChanged: 'anduril:rule-activity-changed',
+  inboxChanged: 'anduril:inbox-changed',
+  meetingsChanged: 'anduril:meetings-changed',
+  reminder: 'anduril:reminder',
+  statusChanged: 'anduril:status-changed',
+  focusEmail: 'anduril:focus-email',
+  focusShared: 'anduril:focus-shared'
 } as const

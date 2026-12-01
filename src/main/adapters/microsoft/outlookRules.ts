@@ -89,7 +89,7 @@ export function messageRuleToServerRule(
     action,
     ...(action === 'move' && moveTo ? { folderId: moveTo, folderName: folderNames.get(moveTo) ?? '' } : {}),
     ...(raw.isEnabled === false ? { enabled: false } : {}),
-    managedByNarsil: !foreign && hasCondition
+    managedByAnduril: !foreign && hasCondition
   }
 }
 
@@ -133,7 +133,7 @@ export class OutlookRules implements RuleProvider {
         action: rule.action,
         ...(rule.action === 'move' ? { folderId: rule.folderId ?? '', folderName: rule.folderName ?? '' } : {}),
         ...(rule.enabled === false ? { enabled: false } : {}),
-        managedByNarsil: true
+        managedByAnduril: true
       }
     })
   }

@@ -10,9 +10,9 @@ import { createMcpHandlers } from '../src/main/app/mcpTools'
 import { TaskList, type TasksRepository } from '../src/main/app/tasks'
 import { createBridge } from '../src/mcp/bridge'
 import { MCP_TOOL_NAMES } from '../src/mcp/protocol'
-import { NARSIL_CLOSED } from '../src/mcp/narsilClient'
+import { ANDURIL_CLOSED } from '../src/mcp/andurilClient'
 
-const dir = mkdtempSync(join(tmpdir(), 'narsil-bridge-'))
+const dir = mkdtempSync(join(tmpdir(), 'anduril-bridge-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 class MemoryRepo implements TasksRepository {
@@ -35,11 +35,11 @@ afterEach(async () => {
 })
 
 let n = 0
-/** A real MCP client talking to the bridge, which talks to a Narsil pipe when `withNarsil`. */
-async function connectClient(withNarsil: boolean): Promise<{ client: Client; repo: MemoryRepo }> {
+/** A real MCP client talking to the bridge, which talks to a Narsil pipe when `withAnduril`. */
+async function connectClient(withAnduril: boolean): Promise<{ client: Client; repo: MemoryRepo }> {
   const file = join(dir, `mcp-${++n}.json`)
   const repo = new MemoryRepo()
-  if (withNarsil) {
+  if (withAnduril) {
     const tasks = new TaskList(repo, { newId: () => 't1', now: () => new Date('2026-11-26T12:00:00Z') })
     const service = {
       status: () => ({ accounts: [], hasGoogleClient: false, hasMicrosoftClient: false, hasAnthropicKey: false }),
@@ -121,6 +121,6 @@ describe('the MCP bridge', () => {
     const { client } = await connectClient(false)
     const result = await client.callTool({ name: 'list_tasks', arguments: {} })
     expect(result.isError).toBe(true)
-    expect(text(result)).toBe(NARSIL_CLOSED)
+    expect(text(result)).toBe(ANDURIL_CLOSED)
   })
 })

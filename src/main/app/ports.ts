@@ -2,7 +2,7 @@ import type { AccountSettings, MailFolder, Meeting, NewMeeting, NewServerRule, P
 import type { ParsedEmail } from '../domain/email'
 
 /**
- * Ports between the application core (NarsilService) and each email provider.
+ * Ports between the application core (AndurilService) and each email provider.
  * Google and Microsoft each implement ProviderAuth; the core never imports a provider's SDK.
  */
 
@@ -75,7 +75,7 @@ export class ReconnectRequiredError extends Error {
  * with the PC off. Gmail filters cannot be updated: editing is remove, then create.
  */
 export interface RuleProvider {
-  /** Every rule of the account; those Narsil cannot map come back with `managedByNarsil: false`. */
+  /** Every rule of the account; those Narsil cannot map come back with `managedByAnduril: false`. */
   list(): Promise<ServerRule[]>
   /** Creates an already normalized rule and returns it as `list()` would show it. */
   create(rule: NewServerRule): Promise<ServerRule>

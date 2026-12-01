@@ -13,7 +13,7 @@ export function ReconnectNotice({ account }: ReconnectNoticeProps): React.JSX.El
   async function reconnect(): Promise<void> {
     setBusy(true)
     setError(null)
-    const result = await window.narsil.reconnectAccount(account.id)
+    const result = await window.anduril.reconnectAccount(account.id)
     setBusy(false)
     if (!result.ok) setError(result.error ?? 'No se pudo reconectar la cuenta.')
   }

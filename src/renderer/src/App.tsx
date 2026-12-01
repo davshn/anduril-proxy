@@ -14,7 +14,7 @@ import type {
   TasksResult
 } from '@shared/types'
 import { serverRuleDraftFromEmail } from '@shared/rules'
-import { NarsilPet, Water, petPose } from './components/NarsilPet'
+import { AndurilPet, Water, petPose } from './components/AndurilPet'
 import { EmailCard } from './components/EmailCard'
 import { Meetings } from './components/Meetings'
 import { Setup } from './components/Setup'
@@ -86,44 +86,44 @@ export function App(): React.JSX.Element {
 
   const setExpanded = useCallback((value: boolean) => {
     setExpandedState(value)
-    void window.narsil.setExpanded(value)
+    void window.anduril.setExpanded(value)
   }, [])
 
   useEffect(() => {
-    void window.narsil.getStatus().then((s) => {
+    void window.anduril.getStatus().then((s) => {
       setStatus(s)
       if (!isReady(s)) setTab('setup')
     })
-    void window.narsil.getInbox().then(setInbox)
-    void window.narsil.getTasks().then((result) => {
+    void window.anduril.getInbox().then(setInbox)
+    void window.anduril.getTasks().then((result) => {
       setTasks(result.tasks)
       setTasksError(result.ok ? null : (result.error ?? null))
     })
-    void window.narsil.getMeetings().then(setMeetings)
-    void window.narsil.getSharedState().then(setShared)
-    void window.narsil.getRules().then(setRules)
-    void window.narsil.getRuleActivity().then(setActivity)
-    void window.narsil.getServerRules().then(setServerRules)
+    void window.anduril.getMeetings().then(setMeetings)
+    void window.anduril.getSharedState().then(setShared)
+    void window.anduril.getRules().then(setRules)
+    void window.anduril.getRuleActivity().then(setActivity)
+    void window.anduril.getServerRules().then(setServerRules)
     const offs = [
-      window.narsil.onServerRulesChanged(setServerRules),
-      window.narsil.onStatusChanged(setStatus),
-      window.narsil.onInboxChanged(setInbox),
-      window.narsil.onMeetingsChanged(setMeetings),
-      window.narsil.onRulesChanged(setRules),
-      window.narsil.onTasksChanged(setTasks),
-      window.narsil.onSharedChanged(setShared),
-      window.narsil.onFocusShared(() => {
+      window.anduril.onServerRulesChanged(setServerRules),
+      window.anduril.onStatusChanged(setStatus),
+      window.anduril.onInboxChanged(setInbox),
+      window.anduril.onMeetingsChanged(setMeetings),
+      window.anduril.onRulesChanged(setRules),
+      window.anduril.onTasksChanged(setTasks),
+      window.anduril.onSharedChanged(setShared),
+      window.anduril.onFocusShared(() => {
         setExpanded(true)
         setTab('tasks')
         setScope('shared')
       }),
-      window.narsil.onRuleActivityChanged(setActivity),
-      window.narsil.onReminder((a) => {
+      window.anduril.onRuleActivityChanged(setActivity),
+      window.anduril.onReminder((a) => {
         setAlert(a)
         setTab('meetings')
         setExpanded(true)
       }),
-      window.narsil.onFocusEmail((key) => {
+      window.anduril.onFocusEmail((key) => {
         setExpanded(true)
         setTab('mail')
         setFocusKey(key)
@@ -151,7 +151,7 @@ export function App(): React.JSX.Element {
 
   const onAction = useCallback(
     async (key: string, action: 'archive' | 'delete' | 'save', folderId?: string) => {
-      const result = await window.narsil.applyAction(key, action, folderId)
+      const result = await window.anduril.applyAction(key, action, folderId)
       if (result.ok) celebrate()
       return result.ok ? null : (result.error ?? 'La acción falló.')
     },
@@ -160,7 +160,7 @@ export function App(): React.JSX.Element {
 
   const onReply = useCallback(
     async (key: string, body: string) => {
-      const result = await window.narsil.sendReply(key, body)
+      const result = await window.anduril.sendReply(key, body)
       if (result.ok) celebrate()
       return result.ok ? null : (result.error ?? 'No se pudo enviar la respuesta.')
     },
@@ -197,7 +197,7 @@ export function App(): React.JSX.Element {
           aria-label={inbox.length > 0 ? `Abrir Narsil, ${inbox.length} correos pendientes` : 'Abrir Narsil'}
         >
           <Water />
-          <NarsilPet pose={pose} />
+          <AndurilPet pose={pose} />
           {inbox.length > 0 && <span className="dock__badge">{inbox.length}</span>}
         </button>
       </main>
@@ -207,7 +207,7 @@ export function App(): React.JSX.Element {
   return (
     <main className="panel">
       <header className="panel__head">
-        <NarsilPet pose={pose} variant="head" />
+        <AndurilPet pose={pose} variant="head" />
         <h1 className="panel__title">Narsil</h1>
         <nav className="tabs" aria-label="Secciones">
           <button type="button" className="tab" aria-pressed={tab === 'mail'} onClick={() => setTab('mail')}>
@@ -324,7 +324,7 @@ export function App(): React.JSX.Element {
             disabled={refreshing}
             onClick={() => {
               setRefreshing(true)
-              void window.narsil.refresh().finally(() => setRefreshing(false))
+              void window.anduril.refresh().finally(() => setRefreshing(false))
             }}
           >
             {refreshing ? 'Revisando…' : 'Revisar ahora'}

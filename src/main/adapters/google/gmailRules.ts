@@ -42,7 +42,7 @@ export function filterToServerRule(filter: gmail_v1.Schema$Filter, accountId: st
   else if (same(add, [TRASH]) && remove.length === 0) action = 'delete'
   else if (userLabel && add.length === 1 && same(remove, [INBOX])) action = 'move'
   const foreign = FOREIGN_CRITERIA.some((key) => Boolean(criteria[key])) || Boolean(filter.action?.forward)
-  const managedByNarsil = action !== null && !foreign && Object.values(conditions).some((v) => v.trim() !== '')
+  const managedByAnduril = action !== null && !foreign && Object.values(conditions).some((v) => v.trim() !== '')
   const shown: ServerRuleAction = action ?? (add.includes(TRASH) ? 'delete' : userLabel ? 'move' : 'archive')
   return {
     id: filter.id,
@@ -51,7 +51,7 @@ export function filterToServerRule(filter: gmail_v1.Schema$Filter, accountId: st
     conditions,
     action: shown,
     ...(shown === 'move' && userLabel ? { folderId: userLabel, folderName: labels.get(userLabel) ?? '' } : {}),
-    managedByNarsil
+    managedByAnduril
   }
 }
 

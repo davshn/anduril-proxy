@@ -61,7 +61,7 @@ export function MeetingForm({ accounts, onCancel, onCreated }: MeetingFormProps)
   async function submit(): Promise<void> {
     setBusy(true)
     setError(null)
-    const result = await window.narsil.createMeeting(accountId, {
+    const result = await window.anduril.createMeeting(accountId, {
       title,
       start: toIso(date, start),
       end: toIso(date, end),

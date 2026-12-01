@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { PendingTask } from '@shared/types'
 
-const dir = mkdtempSync(join(tmpdir(), 'narsil-tasks-'))
+const dir = mkdtempSync(join(tmpdir(), 'anduril-tasks-'))
 vi.mock('electron', () => ({ app: { getPath: () => dir } }))
 
 const { TasksFileStore } = await import('../src/main/adapters/tasksStore')

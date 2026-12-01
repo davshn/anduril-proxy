@@ -7,9 +7,9 @@ import { TASK_STATUSES, WEEKDAYS } from '../shared/types'
  * this user can read the token. Written on every start, removed on quit.
  */
 export function mcpDiscoveryFile(env: NodeJS.ProcessEnv, homedir: string, platform: NodeJS.Platform = process.platform): string {
-  if (platform === 'win32') return win32.join(env.LOCALAPPDATA ?? win32.join(homedir, 'AppData', 'Local'), 'Narsil', 'mcp.json')
-  if (platform === 'darwin') return posix.join(homedir, 'Library', 'Application Support', 'Narsil', 'mcp.json')
-  return posix.join(env.XDG_STATE_HOME ?? posix.join(homedir, '.local', 'state'), 'narsil', 'mcp.json')
+  if (platform === 'win32') return win32.join(env.LOCALAPPDATA ?? win32.join(homedir, 'AppData', 'Local'), 'Anduril', 'mcp.json')
+  if (platform === 'darwin') return posix.join(homedir, 'Library', 'Application Support', 'Anduril', 'mcp.json')
+  return posix.join(env.XDG_STATE_HOME ?? posix.join(homedir, '.local', 'state'), 'anduril', 'mcp.json')
 }
 
 /**
@@ -17,7 +17,7 @@ export function mcpDiscoveryFile(env: NodeJS.ProcessEnv, homedir: string, platfo
  * discovery file's folder) elsewhere. macOS caps socket paths at 104 bytes, so the name is short.
  */
 export function mcpEndpoint(platform: NodeJS.Platform, dir: string, id: string): string {
-  if (platform === 'win32') return `\\\\.\\pipe\\narsil-mcp-${id}`
+  if (platform === 'win32') return `\\\\.\\pipe\\anduril-mcp-${id}`
   return posix.join(dir, `mcp-${id.slice(0, 8)}.sock`)
 }
 

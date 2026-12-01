@@ -22,7 +22,7 @@ import {
 } from '@shared/types'
 import { SecureStore } from './adapters/secureStore'
 import { moveLegacyUserData } from './adapters/legacyUserData'
-import { MAX_MEETING_LOCATION, MAX_MEETING_TITLE, NarsilService, type NarsilEvents } from './app/narsilService'
+import { MAX_MEETING_LOCATION, MAX_MEETING_TITLE, AndurilService, type AndurilEvents } from './app/andurilService'
 import { AccountRegistry, AccountSettingsSchema, migrateLegacyGoogleTokens } from './app/accounts'
 import { RulesFileStore } from './adapters/rulesStore'
 import { TasksFileStore } from './adapters/tasksStore'
@@ -46,7 +46,7 @@ const MARGIN = 16
 
 let win: BrowserWindow | null = null
 let tray: Tray | null = null
-let service: NarsilService | null = null
+let service: AndurilService | null = null
 let mcp: McpPipeServer | null = null
 let sharedSync: SharedSync | null = null
 
@@ -328,7 +328,7 @@ const ConvertTargetSchema = z
   .object({ accountId: AccountId, folderId: FolderId.optional(), folderName: z.string().max(500).optional() })
   .optional()
 
-function registerIpc(svc: NarsilService): void {
+function registerIpc(svc: AndurilService): void {
   ipcMain.handle(IPC.getStatus, () => svc.status())
   ipcMain.handle(IPC.getInbox, () => svc.inboxItems())
   ipcMain.handle(IPC.getMeetings, () => svc.upcomingMeetings())
@@ -465,7 +465,7 @@ function registerSharedIpc(shared: SharedAuth, sync: SharedSync, lists: SharedLi
 }
 
 /** Lets Claude reach this Narsil through the MCP bridge (out/main/mcp.js). */
-function startMcp(svc: NarsilService, tasks: TaskList, shared: SharedMcpDeps): void {
+function startMcp(svc: AndurilService, tasks: TaskList, shared: SharedMcpDeps): void {
   const server = new McpPipeServer(
     createMcpHandlers({ service: svc, tasks, tasksChanged: (list) => send(IPC.tasksChanged, list), shared }),
     {
@@ -495,7 +495,7 @@ if (legacy.kind === 'failed') {
 
   void app.whenReady().then(() => {
     // Windows names toasts after this id; on macOS Narsil lives in the menu bar, not the Dock.
-    if (process.platform === 'win32') app.setAppUserModelId('com.narsil.desktop')
+    if (process.platform === 'win32') app.setAppUserModelId('com.anduril.desktop')
     if (process.platform === 'darwin') app.dock?.hide()
     createWindow()
     createTray()
@@ -503,7 +503,7 @@ if (legacy.kind === 'failed') {
     const store = new SecureStore()
     const accounts = new AccountRegistry(store)
     const google = new GoogleProvider(store)
-    const events: NarsilEvents = {
+    const events: AndurilEvents = {
       inboxChanged: (items) => send(IPC.inboxChanged, items),
       meetingsChanged: (meetings) => send(IPC.meetingsChanged, meetings),
       statusChanged: (status) => send(IPC.statusChanged, status),
@@ -522,7 +522,7 @@ if (legacy.kind === 'failed') {
         }).show()
       }
     }
-    service = new NarsilService({
+    service = new AndurilService({
       store,
       events,
       rules: new RulesFileStore(),

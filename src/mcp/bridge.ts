@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { callNarsil } from './narsilClient'
+import { callAnduril } from './andurilClient'
 import { MCP_TOOLS, MCP_TOOL_NAMES } from './protocol'
 
 const INSTRUCTIONS =
@@ -10,7 +10,7 @@ const INSTRUCTIONS =
  * the running Narsil named in `discoveryFile`.
  */
 export function createBridge(discoveryFile: string): McpServer {
-  const server = new McpServer({ name: 'narsil', version: '0.1.0' }, { instructions: INSTRUCTIONS })
+  const server = new McpServer({ name: 'anduril', version: '0.1.0' }, { instructions: INSTRUCTIONS })
   for (const name of MCP_TOOL_NAMES) {
     const spec = MCP_TOOLS[name]
     server.registerTool(
@@ -23,7 +23,7 @@ export function createBridge(discoveryFile: string): McpServer {
       },
       async (args: Record<string, unknown> = {}) => {
         try {
-          const result = await callNarsil(discoveryFile, name, args)
+          const result = await callAnduril(discoveryFile, name, args)
           return { content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] }
         } catch (error) {
           return { content: [{ type: 'text' as const, text: error instanceof Error ? error.message : String(error) }], isError: true }

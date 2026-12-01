@@ -35,7 +35,7 @@ const CALENDAR_POLL_MS = 5 * 60_000
 const REMINDER_TICK_MS = 15_000
 const MAX_ACTIVITY = 50
 
-export interface NarsilEvents {
+export interface AndurilEvents {
   inboxChanged(items: InboxItem[]): void
   meetingsChanged(meetings: Meeting[]): void
   reminder(alert: ReminderAlert): void
@@ -57,9 +57,9 @@ export interface Providers {
   microsoft: ProviderAuth & { saveClientId(clientId: string): void }
 }
 
-export interface NarsilDeps {
+export interface AndurilDeps {
   store: SecretStore
-  events: NarsilEvents
+  events: AndurilEvents
   rules: RulesRepository
   accounts: AccountRegistry
   providers: Providers
@@ -138,9 +138,9 @@ function validMeeting(input: NewMeeting): NewMeeting {
  * Application core: polls every connected account's mail and calendar, triages mail
  * with Claude, applies user rules and fires meeting reminders.
  */
-export class NarsilService {
+export class AndurilService {
   private readonly store: SecretStore
-  private readonly events: NarsilEvents
+  private readonly events: AndurilEvents
   private readonly rulesRepo: RulesRepository
   private readonly accounts: AccountRegistry
   private readonly providers: Providers
@@ -189,7 +189,7 @@ export class NarsilService {
   /** One reconnect sign-in per account; a second click joins it. */
   private readonly reconnecting = new Map<string, Promise<void>>()
 
-  constructor(deps: NarsilDeps) {
+  constructor(deps: AndurilDeps) {
     this.store = deps.store
     this.events = deps.events
     this.rulesRepo = deps.rules
@@ -340,7 +340,7 @@ export class NarsilService {
     const connected = this.requireConnected(input.accountId)
     const replacing = input.id
     const previous = replacing ? this.serverRuleLists.get(input.accountId)?.rules.find((r) => r.id === replacing) : undefined
-    if (previous && !previous.managedByNarsil) throw new Error(READ_ONLY_RULE)
+    if (previous && !previous.managedByAnduril) throw new Error(READ_ONLY_RULE)
     const enabled = input.enabled ?? previous?.enabled
     const rule = normalizeServerRule(enabled === undefined ? input : { ...input, enabled })
     const rules = connected.connection.rules

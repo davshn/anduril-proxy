@@ -49,14 +49,14 @@ interface Layer {
   leaving: boolean
 }
 
-interface NarsilPetProps {
+interface AndurilPetProps {
   pose: Pose
   /** `full` draws her whole; `head` crops head and shoulders into a small circle. */
   variant?: 'full' | 'head'
 }
 
 /** Narsil, the chibi sea serpent, drawn in the art of the current theme. Decorative: callers label their buttons. */
-export function NarsilPet({ pose, variant = 'full' }: NarsilPetProps): React.JSX.Element {
+export function AndurilPet({ pose, variant = 'full' }: AndurilPetProps): React.JSX.Element {
   const theme = useTheme()
   const reduceMotion = useReducedMotion()
   const wanted = artFor(pose, theme, variant === 'full' && !reduceMotion)

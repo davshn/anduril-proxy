@@ -677,7 +677,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
       name: 'Tienda',
       conditions: when,
       action: 'archive',
-      managedByNarsil: true
+      managedByAnduril: true
     })
   })
 
@@ -725,7 +725,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
     ])
 
     expect(await connect().rules.list()).toEqual([
-      { id: 'r1', accountId: 'acc-1', name: 'Archivar tienda', conditions: when, action: 'archive', managedByNarsil: true },
+      { id: 'r1', accountId: 'acc-1', name: 'Archivar tienda', conditions: when, action: 'archive', managedByAnduril: true },
       {
         id: 'r2',
         accountId: 'acc-1',
@@ -734,7 +734,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
         action: 'move',
         folderId: 'id-work',
         folderName: 'Trabajo',
-        managedByNarsil: true
+        managedByAnduril: true
       },
       {
         id: 'r3',
@@ -742,7 +742,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
         name: 'Promos',
         conditions: { from: '', subject: '', body: 'baja' },
         action: 'delete',
-        managedByNarsil: true
+        managedByAnduril: true
       }
     ])
   })
@@ -755,7 +755,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
 
     const listed = await connect().rules.list()
 
-    expect(listed[0]).toMatchObject({ id: 'r1', enabled: false, managedByNarsil: true })
+    expect(listed[0]).toMatchObject({ id: 'r1', enabled: false, managedByAnduril: true })
     expect(listed[1]).not.toHaveProperty('enabled')
 
     fetchMock.mockClear()
@@ -785,7 +785,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
 
     const listed = await connect().rules.list()
 
-    expect(listed.map((r) => [r.id, r.managedByNarsil])).toEqual([
+    expect(listed.map((r) => [r.id, r.managedByAnduril])).toEqual([
       ['u1', false],
       ['u2', false],
       ['u3', false],
