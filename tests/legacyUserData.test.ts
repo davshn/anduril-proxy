@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { moveLegacyUserData } from '../src/main/adapters/legacyUserData'
+import { moveLegacyUserData, type Rename } from '../src/main/adapters/legacyUserData'
 
 const root = mkdtempSync(join(tmpdir(), 'anduril-legacy-'))
 let appData = ''
@@ -64,7 +64,7 @@ describe('moveLegacyUserData', () => {
     mkdirSync(current())
     writeFileSync(join(current(), 'tasks.json'), '["kept"]')
 
-    expect(moveLegacyUserData(current())).toEqual({ kind: 'none' })
+    expect(moveLegacyUserData(current())).toEqual({ kind: 'kept', legacy: legacy() })
 
     expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('["kept"]')
     expect(readFileSync(join(legacy(), 'tasks.json'), 'utf8')).toBe('[]')
@@ -93,5 +93,51 @@ describe('moveLegacyUserData', () => {
 
     expect(result.kind).toBe('failed')
     expect(readFileSync(join(legacy(), 'tasks.json'), 'utf8')).toBe('[]')
+  })
+
+  it('puts the Chromium leftovers back when the move fails, so neither folder changes', () => {
+    seedLegacy()
+    mkdirSync(join(current(), 'GPUCache'), { recursive: true })
+    const locked: Rename = (from, to) => {
+      if (from === legacy()) throw Object.assign(new Error('locked by Narsil'), { code: 'EPERM' })
+      renameSync(from, to)
+    }
+
+    const result = moveLegacyUserData(current(), locked)
+
+    expect(result.kind).toBe('failed')
+    expect(existsSync(join(current(), 'GPUCache'))).toBe(true)
+    expect(existsSync(`${current()}.before-narsil-move`)).toBe(false)
+    expect(readFileSync(join(legacy(), 'secrets', 'anthropic-key'), 'utf8')).toBe('sealed')
+  })
+
+  it('retries while Windows briefly holds the folder', () => {
+    seedLegacy()
+    let busy = 2
+    const flaky: Rename = (from, to) => {
+      if (from === legacy() && busy-- > 0) throw Object.assign(new Error('busy'), { code: 'EBUSY' })
+      renameSync(from, to)
+    }
+
+    expect(moveLegacyUserData(current(), flaky)).toEqual({ kind: 'moved' })
+
+    expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('[]')
+  })
+
+  it('treats a folder another Anduril moved first as nothing to do', () => {
+    seedLegacy()
+    mkdirSync(join(current(), 'GPUCache'), { recursive: true })
+    const raced: Rename = (from, to) => {
+      if (from === legacy()) {
+        renameSync(legacy(), current())
+        throw Object.assign(new Error('gone'), { code: 'ENOENT' })
+      }
+      renameSync(from, to)
+    }
+
+    expect(moveLegacyUserData(current(), raced)).toEqual({ kind: 'none' })
+
+    expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('[]')
+    expect(existsSync(`${current()}.before-narsil-move`)).toBe(false)
   })
 })

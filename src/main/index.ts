@@ -473,6 +473,7 @@ function startMcp(svc: AndurilService, tasks: TaskList, shared: SharedMcpDeps): 
 
 // Before the lock below creates userData: the data of the former narsil-proxy folder moves in once.
 const legacy = moveLegacyUserData(app.getPath('userData'))
+if (legacy.kind === 'kept') console.warn(`Left the Narsil data in ${legacy.legacy}: userData already holds Anduril's data.`)
 if (legacy.kind === 'failed') {
   console.error('Could not move the narsil-proxy data folder:', legacy.error)
   dialog.showErrorBox('Anduril', 'No se pudieron traer los datos de Narsil. Cierra Narsil y vuelve a abrir Anduril.')
