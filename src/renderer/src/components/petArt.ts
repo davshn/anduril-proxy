@@ -1,6 +1,6 @@
 import type { Theme } from '@shared/dayNight'
 
-/** The poses Narsil takes here, named as narsilPet's stills. */
+/** The poses Anduril takes here, named as narsilPet's stills. */
 export type Pose = 'base' | 'trabajando' | 'necesita' | 'error' | 'terminado'
 
 /**

@@ -3,7 +3,7 @@ import { mcpDiscoveryFile, mcpEndpoint } from '../src/mcp/protocol'
 
 const ID = '0123456789abcdef0123456789abcdef'
 
-describe('where Narsil tells the bridge how to reach it', () => {
+describe('where Anduril tells the bridge how to reach it', () => {
   it('uses Local AppData on Windows, as before', () => {
     expect(mcpDiscoveryFile({ LOCALAPPDATA: 'C:\\Users\\ana\\AppData\\Local' }, 'C:\\Users\\ana', 'win32')).toBe(
       'C:\\Users\\ana\\AppData\\Local\\Anduril\\mcp.json'

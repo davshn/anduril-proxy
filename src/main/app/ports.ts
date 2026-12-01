@@ -48,7 +48,7 @@ export interface CalendarProvider {
   /**
    * Adds an already validated meeting to the account's primary calendar and returns it as
    * upcoming() would. Throws ReconnectRequiredError(MEETING_RECONNECT) when the account was
-   * connected before Narsil asked for the calendar write permission; reading keeps working.
+   * connected before Anduril asked for the calendar write permission; reading keeps working.
    */
   createEvent(input: NewMeeting): Promise<Meeting>
 }
@@ -57,7 +57,7 @@ export interface CalendarProvider {
 export const MEETING_RECONNECT = 'Reconecta esta cuenta para agregar reuniones.'
 
 /**
- * Thrown when the account was connected before Narsil asked for a permission it now needs: the
+ * Thrown when the account was connected before Anduril asked for a permission it now needs: the
  * rule permission (Gmail `gmail.settings.basic`, Outlook `MailboxSettings.ReadWrite`) from a
  * RuleProvider, or the calendar write permission (Google `calendar.events`, Outlook
  * `Calendars.ReadWrite`) from CalendarProvider.createEvent. Mail and reading the calendar keep
@@ -75,7 +75,7 @@ export class ReconnectRequiredError extends Error {
  * with the PC off. Gmail filters cannot be updated: editing is remove, then create.
  */
 export interface RuleProvider {
-  /** Every rule of the account; those Narsil cannot map come back with `managedByAnduril: false`. */
+  /** Every rule of the account; those Anduril cannot map come back with `managedByAnduril: false`. */
   list(): Promise<ServerRule[]>
   /** Creates an already normalized rule and returns it as `list()` would show it. */
   create(rule: NewServerRule): Promise<ServerRule>

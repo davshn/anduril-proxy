@@ -65,7 +65,7 @@ export interface SharedSession {
   write: WriteRows
 }
 
-/** The part of Supabase's client Narsil uses: auth, and reading rows with the session. */
+/** The part of Supabase's client Anduril uses: auth, and reading rows with the session. */
 export interface AuthClient {
   signInWithOAuth(credentials: {
     provider: 'google'
@@ -78,7 +78,7 @@ export interface AuthClient {
   /** An error means the session could not be read or refreshed, which is not the same as signed out. */
   getSession(): Promise<{ data: { session: Session | null }; error?: { message: string } | null }>
   signOut(options: { scope: 'local' }): Promise<{ error: { message: string } | null }>
-  /** Stops the background token refresh of a client Narsil no longer uses. */
+  /** Stops the background token refresh of a client Anduril no longer uses. */
   stopAutoRefresh(): Promise<void>
   select: SelectRows
   write: WriteRows
@@ -154,7 +154,7 @@ function secretStorage(secrets: SharedSecrets): SessionStorage {
 }
 
 const PAGE = (title: string, text: string): string =>
-  `<!doctype html><html lang="es"><meta charset="utf-8"><title>Narsil</title><body style="font-family:system-ui;margin:3rem"><h1>${title}</h1><p>${text}</p></body></html>`
+  `<!doctype html><html lang="es"><meta charset="utf-8"><title>Anduril</title><body style="font-family:system-ui;margin:3rem"><h1>${title}</h1><p>${text}</p></body></html>`
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -220,17 +220,17 @@ export class SharedAuth {
       const denied = params.get('error_description') ?? params.get('error')
       const code = params.get('code')
       if (denied || !code) {
-        respond(res, 'No se pudo iniciar sesión', 'Vuelve a Narsil para ver qué pasó.')
+        respond(res, 'No se pudo iniciar sesión', 'Vuelve a Anduril para ver qué pasó.')
         throw new Error(`Google no completó el inicio de sesión: ${denied ?? 'no llegó el código'}`)
       }
       // Supabase keeps one verifier per flow; the flow id it added to the redirect picks the right one.
       const flowId = params.get('sb_flow_id')
       const exchange = flowId ? await auth.exchangeCodeForSession(code, { flowId }) : await auth.exchangeCodeForSession(code)
       if (exchange.error || !exchange.data.session) {
-        respond(res, 'No se pudo iniciar sesión', 'Vuelve a Narsil para ver qué pasó.')
+        respond(res, 'No se pudo iniciar sesión', 'Vuelve a Anduril para ver qué pasó.')
         throw new Error(`Supabase no aceptó el inicio de sesión: ${exchange.error?.message ?? 'sin sesión'}`)
       }
-      respond(res, 'Listo', 'Ya puedes volver a Narsil y cerrar esta pestaña.')
+      respond(res, 'Listo', 'Ya puedes volver a Anduril y cerrar esta pestaña.')
       return await this.status()
     } finally {
       cancel()

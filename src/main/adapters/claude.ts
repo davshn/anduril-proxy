@@ -37,7 +37,7 @@ export class ClaudeTriage {
 
 export function describeClaudeError(error: unknown): string {
   if (error instanceof Anthropic.AuthenticationError) return 'Tu API key de Anthropic fue rechazada.'
-  if (error instanceof Anthropic.RateLimitError) return 'Se alcanzó el límite de uso de Claude; Narsil reintentará en la próxima revisión.'
+  if (error instanceof Anthropic.RateLimitError) return 'Se alcanzó el límite de uso de Claude; Anduril reintentará en la próxima revisión.'
   if (error instanceof Anthropic.APIConnectionError) return 'No se pudo conectar con la API de Claude.'
   if (error instanceof Anthropic.APIError) return `Error de la API de Claude (${error.status ?? 'unknown'}).`
   return error instanceof Error ? error.message : String(error)

@@ -5,7 +5,7 @@ interface ReconnectNoticeProps {
   account: Account
 }
 
-/** Shown for an account connected before Narsil asked for the rule and calendar write permissions. */
+/** Shown for an account connected before Anduril asked for the rule and calendar write permissions. */
 export function ReconnectNotice({ account }: ReconnectNoticeProps): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

@@ -64,7 +64,7 @@ describe('McpPipeServer and callAnduril', () => {
 
   it('refuses an unknown tool', async () => {
     const file = await start({})
-    await expect(callAnduril(file, 'send_reply', {})).rejects.toThrow('Narsil no tiene la herramienta send_reply.')
+    await expect(callAnduril(file, 'send_reply', {})).rejects.toThrow('Anduril no tiene la herramienta send_reply.')
   })
 
   it('refuses a call with the wrong token and never runs the tool', async () => {
@@ -117,11 +117,11 @@ describe('McpPipeServer and callAnduril', () => {
     expect(answers).toBeLessThan(10_000)
   })
 
-  it('says Narsil is closed when there is no discovery file', async () => {
+  it('says Anduril is closed when there is no discovery file', async () => {
     await expect(callAnduril(join(dir, 'nada.json'), 'list_tasks', {})).rejects.toThrow(ANDURIL_CLOSED)
   })
 
-  it('says Narsil is closed when the file is left over from a crash', async () => {
+  it('says Anduril is closed when the file is left over from a crash', async () => {
     const file = join(dir, 'viejo.json')
     writeFileSync(file, JSON.stringify({ pipe: '\\\\.\\pipe\\anduril-mcp-nadie-escucha', token: 'a'.repeat(64), pid: 1 }))
     await expect(callAnduril(file, 'list_tasks', {})).rejects.toThrow(ANDURIL_CLOSED)

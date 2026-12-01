@@ -57,7 +57,7 @@ export class McpPipeServer {
     const server = this.server
     this.server = undefined
     if (!server) return
-    // Another Narsil may have started since; only remove the file this one wrote.
+    // Another Anduril may have started since; only remove the file this one wrote.
     try {
       if (JSON.parse(readFileSync(this.options.file, 'utf8')).token === this.discovery.token) rmSync(this.options.file, { force: true })
     } catch {
@@ -97,7 +97,7 @@ export class McpPipeServer {
             text = JSON.stringify(answer)
           } catch {
             // A result JSON cannot hold (a BigInt, a cycle): answer anyway so the line stays usable.
-            text = JSON.stringify({ id, ok: false, error: 'Narsil no pudo enviar la respuesta.' } satisfies McpResponse)
+            text = JSON.stringify({ id, ok: false, error: 'Anduril no pudo enviar la respuesta.' } satisfies McpResponse)
           }
           pending -= 1
           if (!socket.destroyed) socket.write(`${text}\n`)
@@ -117,7 +117,7 @@ export class McpPipeServer {
     const { id, token, tool, args } = parsed.data
     if (!this.tokenMatches(token)) return { id, ok: false, error: 'Token no válido.' }
     const handler = Object.hasOwn(this.handlers, tool) ? this.handlers[tool] : undefined
-    if (!handler) return { id, ok: false, error: `Narsil no tiene la herramienta ${tool}.` }
+    if (!handler) return { id, ok: false, error: `Anduril no tiene la herramienta ${tool}.` }
     try {
       return { id, ok: true, result: (await handler(args)) ?? null }
     } catch (error) {

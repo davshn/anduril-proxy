@@ -63,7 +63,7 @@ function fakeClient(storage: SessionStorage, overrides: Partial<AuthClient> = {}
   return client
 }
 
-/** Plays the browser: once Narsil opens the provider URL, Google sends the user back with `query`. */
+/** Plays the browser: once Anduril opens the provider URL, Google sends the user back with `query`. */
 function setup(query: string | null, options: { config?: SharedConfig | null; overrides?: Partial<AuthClient> } = {}) {
   const configs = new MemoryConfigs(options.config === undefined ? CONFIG : options.config)
   const secrets = new MemorySecrets()
@@ -150,7 +150,7 @@ describe('SharedAuth', () => {
       options: { redirectTo: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/auth\/callback$/), skipBrowserRedirect: true }
     })
     expect(client()?.exchangeCodeForSession).toHaveBeenCalledWith('good-code')
-    expect(await page.loaded).toContain('Ya puedes volver a Narsil')
+    expect(await page.loaded).toContain('Ya puedes volver a Anduril')
     expect(JSON.parse(secrets.get('shared-session') ?? '{}')).toHaveProperty('sb-auth')
   })
 

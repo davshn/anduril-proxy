@@ -1,12 +1,12 @@
-# narsil-proxy
+# anduril-proxy
 
 Workflow rules (plan, git, pull requests, reviews) live in the owner's working agreement: E:\Proyectos\narsil-boss\CLAUDE.md, section "The owner's working agreement".
 
-## Never launch Narsil
+## Never launch Anduril
 
-An agent never launches Narsil: not `npm start`, not `npm run dev`, not the installer that `npm run dist` builds, and not the built or installed app.
+An agent never launches Anduril: not `npm start`, not `npm run dev`, not the installer that `npm run dist` builds, and not the built or installed app. The same goes for Narsil, the app's former name, if it is still installed.
 
-Narsil runs on the owner's real data in `%APPDATA%\narsil-proxy`: their connected accounts, their DPAPI-encrypted secrets (OAuth tokens, the Anthropic key, the shared-lists session) and their real mail. A launched copy polls those accounts, triages mail with Claude and can act on it. If a check needs the running app, ask the owner to launch it.
+Anduril runs on the owner's real data in `%APPDATA%\anduril-proxy` (formerly `%APPDATA%\narsil-proxy`, which Anduril moves there on its first start): their connected accounts, their DPAPI-encrypted secrets (OAuth tokens, the Anthropic key, the shared-lists session) and their real mail. A launched copy polls those accounts, triages mail with Claude and can act on it. If a check needs the running app, ask the owner to launch it.
 
 ## Stack
 

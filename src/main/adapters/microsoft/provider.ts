@@ -18,11 +18,11 @@ import { OutlookRules } from './outlookRules'
 /** `common` accepts both personal Microsoft accounts and work or school accounts. */
 export const MICROSOFT_AUTHORITY = 'https://login.microsoftonline.com/common'
 
-/** What mail needs; every account Narsil ever connected granted these. */
+/** What mail needs; every account Anduril ever connected granted these. */
 export const MAIL_SCOPES = ['Mail.ReadWrite', 'Mail.Send', 'User.Read', 'offline_access']
 
 /**
- * Reading the calendar, newest grant first: accounts connected before Narsil could add meetings
+ * Reading the calendar, newest grant first: accounts connected before Anduril could add meetings
  * granted only Calendars.Read, newer ones only Calendars.ReadWrite.
  */
 export const CALENDAR_READ_SCOPES = [
@@ -37,7 +37,7 @@ export const RULES_SCOPES = [...MAIL_SCOPES, 'MailboxSettings.ReadWrite']
 export const MEETING_WRITE_SCOPES = [...MAIL_SCOPES, 'Calendars.ReadWrite']
 
 /**
- * Every scope a sign-in asks for: MailboxSettings.ReadWrite lets Narsil manage inbox rules and
+ * Every scope a sign-in asks for: MailboxSettings.ReadWrite lets Anduril manage inbox rules and
  * Calendars.ReadWrite lets it add meetings.
  */
 export const MICROSOFT_SCOPES = [
@@ -59,9 +59,9 @@ const LOGIN_TIMEOUT_MS = 5 * 60_000
 
 // MSAL serves these pages from its loopback server without a charset header, so declare it here.
 const SUCCESS_PAGE =
-  '<!doctype html><meta charset="utf-8"><title>Narsil</title><h2>Narsil está conectado a Microsoft.</h2><p>Ya puedes cerrar esta pestaña.</p>'
+  '<!doctype html><meta charset="utf-8"><title>Anduril</title><h2>Anduril está conectado a Microsoft.</h2><p>Ya puedes cerrar esta pestaña.</p>'
 const ERROR_PAGE =
-  '<!doctype html><meta charset="utf-8"><title>Narsil</title><h2>Narsil no pudo conectarse a Microsoft.</h2><p>Ya puedes cerrar esta pestaña y volver a intentarlo.</p>'
+  '<!doctype html><meta charset="utf-8"><title>Anduril</title><h2>Anduril no pudo conectarse a Microsoft.</h2><p>Ya puedes cerrar esta pestaña y volver a intentarlo.</p>'
 
 const ACCOUNT_PREFIX = 'microsoft-account.'
 
@@ -87,7 +87,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
  * Microsoft accounts (Outlook.com, Hotmail, Microsoft 365) through MSAL Node and Microsoft Graph.
  *
  * One MSAL token cache holds every Microsoft account, encrypted in the `microsoft-cache` secret.
- * Each Narsil account id maps to MSAL's `homeAccountId` in `microsoft-account.<accountId>`.
+ * Each Anduril account id maps to MSAL's `homeAccountId` in `microsoft-account.<accountId>`.
  */
 export class MicrosoftProvider implements ProviderAuth {
   readonly kind = 'microsoft'
@@ -196,7 +196,7 @@ export class MicrosoftProvider implements ProviderAuth {
           const account = await cache.getAccountByHomeId(homeAccountId)
           if (account) await cache.removeAccount(account)
         } catch {
-          // Forgetting the mapping below is what disconnects the account from Narsil.
+          // Forgetting the mapping below is what disconnects the account from Anduril.
         }
       }
       this.store.delete(secret)
@@ -287,7 +287,7 @@ export class MicrosoftProvider implements ProviderAuth {
     }
   }
 
-  /** The Narsil account id mapped to an MSAL `homeAccountId`, ignoring `except`. */
+  /** The Anduril account id mapped to an MSAL `homeAccountId`, ignoring `except`. */
   private mappedAccountId(homeAccountId: string, except?: string): string | null {
     for (const name of this.store.list(ACCOUNT_PREFIX)) {
       const id = name.slice(ACCOUNT_PREFIX.length)
@@ -298,7 +298,7 @@ export class MicrosoftProvider implements ProviderAuth {
 
   /**
    * MSAL keeps its loopback server waiting after our timeout. If the user still finishes that
-   * sign-in, MSAL caches an account Narsil never mapped: remove it, unless a mapping uses it.
+   * sign-in, MSAL caches an account Anduril never mapped: remove it, unless a mapping uses it.
    */
   private discardLateSignIn(app: PublicClientApplication, interactive: Promise<AuthenticationResult>): void {
     interactive

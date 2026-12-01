@@ -5,13 +5,13 @@ import { GraphError, pathSegment, type GraphClient } from './graphClient'
 
 const RULES_PATH = '/me/mailFolders/inbox/messageRules'
 
-/** The three Outlook predicates Narsil writes, by the condition they hold. */
+/** The three Outlook predicates Anduril writes, by the condition they hold. */
 const PREDICATE: Record<keyof RuleConditions, string> = {
   from: 'senderContains',
   subject: 'subjectContains',
   body: 'bodyContains'
 }
-/** Actions that may come with Narsil's own; any other action makes a rule read-only. */
+/** Actions that may come with Anduril's own; any other action makes a rule read-only. */
 const NEUTRAL_ACTIONS = new Set(['moveToFolder', 'delete', 'stopProcessingRules'])
 
 interface GraphRule {
@@ -48,7 +48,7 @@ export function messageRuleBody(rule: NewServerRule, sequence: number, archiveId
   return { displayName: rule.name, sequence, isEnabled: rule.enabled !== false, conditions, actions }
 }
 
-/** The rule an Outlook messageRule is, or a read-only best guess for one Narsil never writes. */
+/** The rule an Outlook messageRule is, or a read-only best guess for one Anduril never writes. */
 export function messageRuleToServerRule(
   raw: GraphRule,
   accountId: string,
@@ -63,7 +63,7 @@ export function messageRuleToServerRule(
     const values = given[PREDICATE[field]]
     if (!isSet(values)) continue
     const list = Array.isArray(values) ? values.map(String) : [String(values)]
-    // Several values mean "any of them", which Narsil's single condition cannot say.
+    // Several values mean "any of them", which Anduril's single condition cannot say.
     if (list.length > 1) foreign = true
     conditions[field] = list.join(', ')
   }

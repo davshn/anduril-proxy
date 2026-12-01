@@ -29,13 +29,13 @@ export function petPose(s: PoseState): Pose {
 }
 
 // Bundled by Vite, so they load from the app itself (CSP `img-src 'self'`).
-const ART = import.meta.glob<string>('../assets/narsil/*.{png,webp}', { eager: true, import: 'default' })
+const ART = import.meta.glob<string>('../assets/anduril/*.{png,webp}', { eager: true, import: 'default' })
 
 /** The animated loop for the pose when motion is welcome, else the still. */
 function artFor(pose: Pose, theme: Theme, animated: boolean): string {
   const { loop, still } = petArtNames(pose, theme)
-  const animation = animated ? ART[`../assets/narsil/${loop}`] : undefined
-  return animation ?? ART[`../assets/narsil/${still}`] ?? ''
+  const animation = animated ? ART[`../assets/anduril/${loop}`] : undefined
+  return animation ?? ART[`../assets/anduril/${still}`] ?? ''
 }
 
 // Like the narsilPet overlay: a drawing fades into the next, and each stays a
@@ -55,7 +55,7 @@ interface AndurilPetProps {
   variant?: 'full' | 'head'
 }
 
-/** Narsil, the chibi sea serpent, drawn in the art of the current theme. Decorative: callers label their buttons. */
+/** Anduril, the chibi sea serpent, drawn in the art of the current theme. Decorative: callers label their buttons. */
 export function AndurilPet({ pose, variant = 'full' }: AndurilPetProps): React.JSX.Element {
   const theme = useTheme()
   const reduceMotion = useReducedMotion()

@@ -1,6 +1,6 @@
 import type { EmailSummary } from '@shared/types'
 
-/** The subset of a Gmail API message (format=full) that Narsil reads. */
+/** The subset of a Gmail API message (format=full) that Anduril reads. */
 export interface GmailPartLike {
   mimeType?: string | null
   headers?: Array<{ name?: string | null; value?: string | null }> | null
@@ -51,16 +51,16 @@ function codePoint(value: number): string {
   return Number.isInteger(value) && value >= 0 && value <= 0x10ffff ? String.fromCodePoint(value) : '�'
 }
 
-/** Longest HTML body Narsil reads; the rest of a longer one is ignored. */
+/** Longest HTML body Anduril reads; the rest of a longer one is ignored. */
 export const MAX_HTML_CHARS = 1_000_000
 
-/** Longest sender, reply address or subject Narsil keeps. */
+/** Longest sender, reply address or subject Anduril keeps. */
 export const MAX_HEADER_CHARS = 2000
 
 /**
  * Replaces style and script blocks with a space; a block that never closes is left for dropTags.
  * Email HTML comes from outside senders, so this and dropTags read the text once: a pattern that
- * rescans the rest of the body at every `<` would freeze Narsil on a crafted message.
+ * rescans the rest of the body at every `<` would freeze Anduril on a crafted message.
  */
 function dropBlocks(html: string): string {
   const opening = /<(style|script)/gi

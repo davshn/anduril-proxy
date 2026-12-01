@@ -35,7 +35,7 @@ afterEach(async () => {
 })
 
 let n = 0
-/** A real MCP client talking to the bridge, which talks to a Narsil pipe when `withAnduril`. */
+/** A real MCP client talking to the bridge, which talks to an Anduril pipe when `withAnduril`. */
 async function connectClient(withAnduril: boolean): Promise<{ client: Client; repo: MemoryRepo }> {
   const file = join(dir, `mcp-${++n}.json`)
   const repo = new MemoryRepo()
@@ -97,11 +97,11 @@ describe('the MCP bridge', () => {
     expect(client.getInstructions()).toMatch(/send, archive, delete and move mail/)
   })
 
-  it('creates a task in Narsil and returns it as JSON', async () => {
+  it('creates a task in Anduril and returns it as JSON', async () => {
     const { client, repo } = await connectClient(true)
-    const result = await client.callTool({ name: 'save_task', arguments: { name: 'Probar el MCP', project: 'Narsil' } })
+    const result = await client.callTool({ name: 'save_task', arguments: { name: 'Probar el MCP', project: 'Anduril' } })
     expect(result.isError).toBeFalsy()
-    expect(JSON.parse(text(result))).toMatchObject({ id: 't1', name: 'Probar el MCP', project: 'Narsil', status: 'todo' })
+    expect(JSON.parse(text(result))).toMatchObject({ id: 't1', name: 'Probar el MCP', project: 'Anduril', status: 'todo' })
     expect(repo.tasks).toHaveLength(1)
     const listed = await client.callTool({ name: 'list_tasks', arguments: {} })
     expect(listed.isError).toBeFalsy()
@@ -117,7 +117,7 @@ describe('the MCP bridge', () => {
     expect(text(result)).toBe('Esa tarea ya no existe.')
   })
 
-  it('says clearly that Narsil is closed', async () => {
+  it('says clearly that Anduril is closed', async () => {
     const { client } = await connectClient(false)
     const result = await client.callTool({ name: 'list_tasks', arguments: {} })
     expect(result.isError).toBe(true)

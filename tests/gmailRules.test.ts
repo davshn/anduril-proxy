@@ -127,7 +127,7 @@ describe('Gmail filter list mapping', () => {
     expect(api.users.settings.filters.list).toHaveBeenCalledWith({ userId: 'me' })
   })
 
-  it('shows filters Narsil cannot map as read-only', async () => {
+  it('shows filters Anduril cannot map as read-only', async () => {
     api.users.settings.filters.list.mockResolvedValueOnce({
       data: {
         filter: [

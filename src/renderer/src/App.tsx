@@ -26,7 +26,7 @@ import { useDayNightTheme } from './theme'
 
 type Tab = 'mail' | 'meetings' | 'tasks' | 'rules' | 'setup'
 
-/** How long Narsil shows her "done" pose after an action or reply succeeds. */
+/** How long Anduril shows her "done" pose after an action or reply succeeds. */
 const CELEBRATE_MS = 3000
 
 const EMPTY_STATUS: AppStatus = { accounts: [], hasGoogleClient: false, hasMicrosoftClient: false, hasAnthropicKey: false }
@@ -189,12 +189,12 @@ export function App(): React.JSX.Element {
   if (!expanded) {
     return (
       <main className="dock">
-        <div className="dock__grip" title="Arrastra para mover a Narsil" />
+        <div className="dock__grip" title="Arrastra para mover a Anduril" />
         <button
           type="button"
           className="dock__avatar"
           onClick={() => setExpanded(true)}
-          aria-label={inbox.length > 0 ? `Abrir Narsil, ${inbox.length} correos pendientes` : 'Abrir Narsil'}
+          aria-label={inbox.length > 0 ? `Abrir Anduril, ${inbox.length} correos pendientes` : 'Abrir Anduril'}
         >
           <Water />
           <AndurilPet pose={pose} />
@@ -208,7 +208,7 @@ export function App(): React.JSX.Element {
     <main className="panel">
       <header className="panel__head">
         <AndurilPet pose={pose} variant="head" />
-        <h1 className="panel__title">Narsil</h1>
+        <h1 className="panel__title">Anduril</h1>
         <nav className="tabs" aria-label="Secciones">
           <button type="button" className="tab" aria-pressed={tab === 'mail'} onClick={() => setTab('mail')}>
             Correo{inbox.length > 0 ? ` ${inbox.length}` : ''}
@@ -226,7 +226,7 @@ export function App(): React.JSX.Element {
             Ajustes
           </button>
         </nav>
-        <button type="button" className="icon-btn" onClick={() => setExpanded(false)} aria-label="Minimizar Narsil">
+        <button type="button" className="icon-btn" onClick={() => setExpanded(false)} aria-label="Minimizar Anduril">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
             <path d="M2 7h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
@@ -294,13 +294,13 @@ export function App(): React.JSX.Element {
         {tab === 'mail' &&
           (!isReady(status) ? (
             <p className="empty">
-              Termina la configuración para que Narsil pueda leer tu bandeja de entrada.{' '}
+              Termina la configuración para que Anduril pueda leer tu bandeja de entrada.{' '}
               <button type="button" className="link-btn" onClick={() => setTab('setup')}>
                 Abrir ajustes
               </button>
             </p>
           ) : inbox.length === 0 ? (
-            <p className="empty">No tienes correos sin leer en el periodo que revisa Narsil. Puedes ampliarlo en Ajustes.</p>
+            <p className="empty">No tienes correos sin leer en el periodo que revisa Anduril. Puedes ampliarlo en Ajustes.</p>
           ) : (
             inbox.map((item) => (
               <EmailCard

@@ -1,11 +1,11 @@
 import type { Meeting, ReminderAlert } from '@shared/types'
 
-/** Minutes before a meeting at which Narsil alerts, largest first. */
+/** Minutes before a meeting at which Anduril alerts, largest first. */
 export const REMINDER_THRESHOLDS_MIN = [15, 5] as const
 
 const MINUTE_MS = 60_000
 
-/** The subset of a Google Calendar event that Narsil reads. */
+/** The subset of a Google Calendar event that Anduril reads. */
 export interface CalendarEventLike {
   id?: string | null
   summary?: string | null

@@ -1,7 +1,7 @@
 import type { Meeting } from '@shared/types'
 import { boundedHeader, htmlToText, type ParsedEmail } from './email'
 
-/** The subset of Microsoft Graph types that Narsil reads. Every field may be missing or null. */
+/** The subset of Microsoft Graph types that Anduril reads. Every field may be missing or null. */
 export interface GraphRecipientLike {
   emailAddress?: { name?: string | null; address?: string | null } | null
 }

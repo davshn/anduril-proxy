@@ -1246,14 +1246,14 @@ describe('AndurilService server rules', () => {
     expect(service.serverRules()[0]?.rules.map((r) => r.name)).toEqual(['Vieja', 'Nueva'])
   })
 
-  it('refuses to edit a rule made outside Narsil, which can only be deleted', async () => {
+  it('refuses to edit a rule made outside Anduril, which can only be deleted', async () => {
     const { service, google } = await makeService()
     const box = google.box('g1')
     box.serverRules = [{ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive', managedByAnduril: false }]
     await service.loadServerRules()
 
     await expect(service.saveServerRule({ id: 'f1', accountId: 'g1', name: 'x', conditions: shop, action: 'archive' })).rejects.toThrow(
-      'Esta regla se creó fuera de Narsil y no se puede editar aquí; solo se puede borrar.'
+      'Esta regla se creó fuera de Anduril y no se puede editar aquí; solo se puede borrar.'
     )
     expect(box.ruleCalls).toEqual([])
   })

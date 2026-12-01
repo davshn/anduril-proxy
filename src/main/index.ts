@@ -118,14 +118,14 @@ function trayIcon(): Electron.NativeImage {
 const faces = new Map<string, Electron.NativeImage>()
 
 /**
- * Narsil's head and shoulders from her still, in the claro or oscuro variant of the hour: the
+ * Anduril's head and shoulders from her still, in the claro or oscuro variant of the hour: the
  * square at the top of the drawing, the same crop the panel header shows.
  */
 function notificationIcon(): Electron.NativeImage {
   const variant = themeAt(new Date()) === 'light' ? 'claro' : 'oscuro'
   const cached = faces.get(variant)
   if (cached) return cached
-  const still = nativeImage.createFromPath(resourcePath(`narsil-${variant}.png`))
+  const still = nativeImage.createFromPath(resourcePath(`anduril-${variant}.png`))
   const { width, height } = still.getSize()
   const side = Math.min(width, height)
   const face = still.isEmpty() ? trayIcon() : still.crop({ x: Math.floor((width - side) / 2), y: 0, width: side, height: side })
@@ -135,13 +135,13 @@ function notificationIcon(): Electron.NativeImage {
 
 function createTray(): void {
   tray = new Tray(trayIcon())
-  tray.setToolTip('Narsil')
+  tray.setToolTip('Anduril')
   const rebuild = (): void => {
     const openAtLogin = app.getLoginItemSettings().openAtLogin
     tray?.setContextMenu(
       Menu.buildFromTemplate([
-        { label: 'Mostrar Narsil', click: () => win?.showInactive() },
-        { label: 'Ocultar Narsil', click: () => win?.hide() },
+        { label: 'Mostrar Anduril', click: () => win?.showInactive() },
+        { label: 'Ocultar Anduril', click: () => win?.hide() },
         { label: 'Revisar ahora', click: () => void service?.refresh() },
         { type: 'separator' },
         {
@@ -464,7 +464,7 @@ function registerSharedIpc(shared: SharedAuth, sync: SharedSync, lists: SharedLi
   })
 }
 
-/** Lets Claude reach this Narsil through the MCP bridge (out/main/mcp.js). */
+/** Lets Claude reach this Anduril through the MCP bridge (out/main/mcp.js). */
 function startMcp(svc: AndurilService, tasks: TaskList, shared: SharedMcpDeps): void {
   const server = new McpPipeServer(
     createMcpHandlers({ service: svc, tasks, tasksChanged: (list) => send(IPC.tasksChanged, list), shared }),
@@ -476,7 +476,7 @@ function startMcp(svc: AndurilService, tasks: TaskList, shared: SharedMcpDeps): 
     () => {
       mcp = server
     },
-    (error: unknown) => console.error('Narsil could not open the MCP pipe:', error)
+    (error: unknown) => console.error('Anduril could not open the MCP pipe:', error)
   )
 }
 
@@ -490,11 +490,11 @@ if (legacy.kind === 'failed') {
   app.quit()
 } else {
   app.on('second-instance', () => win?.showInactive())
-  // macOS: clicking the app again (Finder, Spotlight, Launchpad) brings Narsil back.
+  // macOS: clicking the app again (Finder, Spotlight, Launchpad) brings Anduril back.
   app.on('activate', () => win?.showInactive())
 
   void app.whenReady().then(() => {
-    // Windows names toasts after this id; on macOS Narsil lives in the menu bar, not the Dock.
+    // Windows names toasts after this id; on macOS Anduril lives in the menu bar, not the Dock.
     if (process.platform === 'win32') app.setAppUserModelId('com.anduril.desktop')
     if (process.platform === 'darwin') app.dock?.hide()
     createWindow()
@@ -558,7 +558,7 @@ if (legacy.kind === 'failed') {
     startMcp(service, tasks, { apply: (action) => sharedLists.apply(action), refresh: () => sync.refresh(), state: () => sync.state() })
   })
 
-  // Narsil lives in the tray; closing the window does not quit it.
+  // Anduril lives in the tray; closing the window does not quit it.
   app.on('window-all-closed', () => undefined)
   app.on('before-quit', () => {
     service?.stop()

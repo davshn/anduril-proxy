@@ -110,7 +110,8 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
         <li className={status.accounts.length > 0 ? 'step step--done' : 'step'}>
           <h3>Cuentas</h3>
           <p>
-            Tu navegador se abre para que autorices a Narsil a leer tu correo, actuar sobre él, administrar sus reglas y leer tu calendario.
+            Tu navegador se abre para que autorices a Anduril a leer tu correo, actuar sobre él, administrar sus reglas y leer tu
+            calendario.
           </p>
           {status.accounts.length === 0 ? (
             <p className="accounts__empty">Aún no has agregado ninguna cuenta.</p>
@@ -131,7 +132,7 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
                   >
                     {busy === `remove-${account.id}` ? 'Quitando…' : 'Quitar'}
                   </button>
-                  <div className="account__settings" role="group" aria-label={`Qué revisa Narsil en ${account.email}`}>
+                  <div className="account__settings" role="group" aria-label={`Qué revisa Anduril en ${account.email}`}>
                     <label className="account__toggle">
                       <input
                         type="checkbox"

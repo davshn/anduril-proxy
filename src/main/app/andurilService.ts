@@ -100,13 +100,13 @@ interface RuleListState {
 
 const UNKNOWN_ACCOUNT = 'Esta cuenta ya no está conectada.'
 const REMOVED_DURING_RECONNECT = 'Quitaste esta cuenta mientras se reconectaba.'
-const READ_ONLY_RULE = 'Esta regla se creó fuera de Narsil y no se puede editar aquí; solo se puede borrar.'
+const READ_ONLY_RULE = 'Esta regla se creó fuera de Anduril y no se puede editar aquí; solo se puede borrar.'
 
 const itemKey = (accountId: string, messageId: string): string => `${accountId}:${messageId}`
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-/** Longest meeting title and location Narsil sends; the IPC layer enforces the same bounds. */
+/** Longest meeting title and location Anduril sends; the IPC layer enforces the same bounds. */
 export const MAX_MEETING_TITLE = 200
 export const MAX_MEETING_LOCATION = 200
 
@@ -453,7 +453,7 @@ export class AndurilService {
   }
 
   /**
-   * The account applies a new rule only to mail that arrives later, so Narsil runs it once on
+   * The account applies a new rule only to mail that arrives later, so Anduril runs it once on
    * the emails of that account it lists now, logging each in the recent activity.
    */
   private async applyServerRuleOnce(connected: Connected, rule: NewServerRule): Promise<void> {
@@ -858,7 +858,7 @@ export class AndurilService {
       const listedAt = Date.now()
       const ids = await connection.mail.listUnread(account.settings)
       if (!this.isLive(connected)) return
-      // Mail received before the account's first load was there before Narsil; only later mail is news.
+      // Mail received before the account's first load was there before Anduril; only later mail is news.
       // The list holds a limited window, so this is judged by when an email arrived, not by
       // whether it was listed before.
       const since = this.firstLoadAt.get(account.id)

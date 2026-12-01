@@ -213,7 +213,7 @@ describe('MicrosoftProvider accounts', () => {
     expect(store.list('microsoft-account.')).toEqual([])
   })
 
-  it('keeps a late sign-in in the MSAL cache when a Narsil account already maps to it', async () => {
+  it('keeps a late sign-in in the MSAL cache when an Anduril account already maps to it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     let finish: (value: unknown) => void = () => {}
     msal.acquireTokenInteractive.mockImplementation(() => new Promise((resolve) => (finish = resolve)))
@@ -490,7 +490,7 @@ describe('Microsoft scopes', () => {
   const BASE = ['Mail.ReadWrite', 'Mail.Send', 'User.Read', 'offline_access']
   const scopesAsked = (): string[][] =>
     msal.acquireTokenSilent.mock.calls.map((call) => (call as unknown as [{ scopes: string[] }])[0].scopes)
-  /** An account connected before Narsil could add meetings: it never granted Calendars.ReadWrite. */
+  /** An account connected before Anduril could add meetings: it never granted Calendars.ReadWrite. */
   const withoutCalendarWrite = (): void => {
     msal.acquireTokenSilent.mockImplementation((async (request: { scopes: string[] }) => {
       if (request.scopes.includes('Calendars.ReadWrite')) throw new msal.InteractionRequiredAuthError('consent_required')
@@ -764,7 +764,7 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
     expect(created).toMatchObject({ enabled: false })
   })
 
-  it('shows rules Narsil cannot map as read-only', async () => {
+  it('shows rules Anduril cannot map as read-only', async () => {
     ruleServer([
       {
         id: 'u1',

@@ -53,7 +53,7 @@ export function Meetings({ meetings, accounts, accountLabel, onCreated }: Meetin
 
 function MeetingList({ meetings, accountLabel }: Pick<MeetingsProps, 'meetings' | 'accountLabel'>): React.JSX.Element {
   if (meetings.length === 0) {
-    return <p className="empty">No tienes reuniones en las próximas 24 horas. Narsil te avisará 15 y 5 minutos antes de la siguiente.</p>
+    return <p className="empty">No tienes reuniones en las próximas 24 horas. Anduril te avisará 15 y 5 minutos antes de la siguiente.</p>
   }
   return (
     <ul className="meetings">

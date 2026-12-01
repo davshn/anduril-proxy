@@ -53,7 +53,7 @@ interface Conversion {
 }
 
 interface RulesProps {
-  /** Local rules, kept running in Narsil until each is moved to an account. */
+  /** Local rules, kept running in Anduril until each is moved to an account. */
   rules: Rule[]
   /** Gmail filters and Outlook inbox rules of each connected account. */
   serverRules: AccountRules[]
@@ -145,7 +145,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
             <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Opcional" />
           </label>
           {draftAccount?.provider === 'google' && (
-            <p className="rule-form__hint">Gmail no guarda nombres de filtros: Narsil lo mostrará con sus condiciones.</p>
+            <p className="rule-form__hint">Gmail no guarda nombres de filtros: Anduril lo mostrará con sus condiciones.</p>
           )}
           <label>
             Remitente contiene
@@ -249,7 +249,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
                           <span className="rule__when">
                             {rule.managedByAnduril
                               ? `${describeConditions(rule.conditions)}: ${describeServerRuleAction(rule)}`
-                              : 'Creada fuera de Narsil. Solo puedes borrarla.'}
+                              : 'Creada fuera de Anduril. Solo puedes borrarla.'}
                           </span>
                           {rule.enabled === false && <span className="rule__state">Desactivada en Outlook</span>}
                         </div>
@@ -315,7 +315,7 @@ export function Rules({ rules, serverRules, activity, accounts, incomingDraft, o
         <>
           <h3 className="rules__subhead">Reglas locales</h3>
           <p className="rule-group__note">
-            Solo funcionan mientras Narsil está abierto en este equipo. Pásalas a una cuenta para que funcionen siempre.
+            Solo funcionan mientras Anduril está abierto en este equipo. Pásalas a una cuenta para que funcionen siempre.
           </p>
           <ul className="rule-list">
             {rules.map((rule) => (

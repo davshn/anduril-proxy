@@ -4,12 +4,12 @@ export type EmailAction = 'reply' | 'archive' | 'delete' | 'save'
 
 export type ProviderKind = 'google' | 'microsoft'
 
-/** How many days back Narsil looks for unread mail. */
+/** How many days back Anduril looks for unread mail. */
 export type InboxWindowDays = 2 | 7 | 30
 
 export const INBOX_WINDOW_DAYS: readonly InboxWindowDays[] = [2, 7, 30]
 
-/** Which unread mail Narsil reviews for one account. */
+/** Which unread mail Anduril reviews for one account. */
 export interface AccountSettings {
   /**
    * Gmail: also review the Promotions and Social tabs.
@@ -28,7 +28,7 @@ export interface Account {
   email: string
   settings: AccountSettings
   /**
-   * Runtime status, never stored: the account was connected before Narsil asked for the rule
+   * Runtime status, never stored: the account was connected before Anduril asked for the rule
    * or calendar write permissions, so it must sign in again ("Reconectar") before its rules
    * can be managed or meetings added to its calendar.
    */
@@ -123,8 +123,8 @@ export interface NewServerRule {
 }
 
 /**
- * A Gmail filter or an Outlook inbox rule. When `managedByAnduril` is false Narsil could not map
- * it (it was made outside Narsil with other conditions or actions): it is read-only and can
+ * A Gmail filter or an Outlook inbox rule. When `managedByAnduril` is false Anduril could not map
+ * it (it was made outside Anduril with other conditions or actions): it is read-only and can
  * only be deleted. Gmail filters have no name, so theirs is generated from the conditions.
  */
 export interface ServerRule extends NewServerRule {
@@ -328,7 +328,7 @@ export interface SharedActionResult extends ActionResult {
   state: SharedState
 }
 
-/** The shared lists as Narsil last read them; `error` says why the latest sync failed. */
+/** The shared lists as Anduril last read them; `error` says why the latest sync failed. */
 export interface SharedState {
   signedIn: boolean
   snapshot: SharedSnapshot | null

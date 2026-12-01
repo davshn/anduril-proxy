@@ -16,7 +16,7 @@ describe('petArtNames', () => {
   })
 
   it('names only drawings that are bundled with the renderer', () => {
-    const dir = join(dirname(fileURLToPath(import.meta.url)), '../src/renderer/src/assets/narsil')
+    const dir = join(dirname(fileURLToPath(import.meta.url)), '../src/renderer/src/assets/anduril')
     const poses = ['base', 'trabajando', 'necesita', 'error', 'terminado'] as const
     for (const pose of poses) {
       for (const theme of ['light', 'dark'] as const) {

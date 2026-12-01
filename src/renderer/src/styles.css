@@ -1,8 +1,8 @@
 /*
- * Narsil: the chibi sea serpent from narsilPet, in narsil-skin's sea palette.
+ * Anduril: the chibi sea serpent from narsilPet, in narsil-skin's sea palette.
  * A night sea in the dark theme, the same sea by day in the light one; the theme
  * follows the clock (src/renderer/src/theme.ts). Amber (warning) is reserved for
- * the two things that need you: what Narsil recommends and meetings about to start.
+ * the two things that need you: what Anduril recommends and meetings about to start.
  */
 
 /* Registered as colors so a theme change cross-fades every token (and the gradients built from them). */
@@ -270,7 +270,7 @@ textarea {
   box-shadow: 0 0 0 2px var(--surface-0);
 }
 
-/* ---------- Narsil ---------- */
+/* ---------- Anduril ---------- */
 
 .pet {
   position: relative;
@@ -684,7 +684,7 @@ textarea {
   color: var(--danger-text);
 }
 
-/* What Narsil recommends gets the amber. */
+/* What Anduril recommends gets the amber. */
 .btn.btn--lead {
   border-color: var(--warning);
   background: var(--warning-soft);
