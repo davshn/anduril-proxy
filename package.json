@@ -35,7 +35,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "resources/icon-oscuro.ico"
+      "icon": "resources/icon.ico"
     },
     "nsis": {
       "createStartMenuShortcut": true,

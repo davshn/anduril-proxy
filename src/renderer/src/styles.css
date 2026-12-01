@@ -1,6 +1,6 @@
 /*
- * Anduril: the chibi sea serpent from narsilPet, in narsil-skin's sea palette.
- * A night sea in the dark theme, the same sea by day in the light one; the theme
+ * Anduril: the chibi forest cobra of bark and leaves, in a forest palette with her gem-amber eyes.
+ * A forest at night in the dark theme, the same forest by day in the light one; the theme
  * follows the clock (src/renderer/src/theme.ts). Amber (warning) is reserved for
  * the two things that need you: what Anduril recommends and meetings about to start.
  */
@@ -112,57 +112,57 @@
   initial-value: transparent;
 }
 
-/* Dark (narsil-skin "narsil"): also the default until the clock sets data-theme. */
+/* Dark: the forest at night, leaf-green accent. Also the default until the clock sets data-theme. */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --surface-0: #0f1a2c; /* panel */
-  --surface-1: #142339; /* header */
-  --surface-2: #192a44; /* cards */
-  --surface-3: #1c2f4c; /* inputs, pills */
-  --text-0: #dce6fa;
-  --text-1: #b4c4e0;
-  --text-2: #93a6c8;
-  --accent: #5aaeff;
-  --accent-text: #5aaeff;
-  --accent-fill: #5aaeff;
-  --on-accent: #0f1a2c;
-  --danger-text: #ff5a6e;
-  --danger-soft: #3a1f30;
-  --success: #5fd3a0;
+  --surface-0: #141a12; /* panel */
+  --surface-1: #19211a; /* header */
+  --surface-2: #1f2a1f; /* cards */
+  --surface-3: #253223; /* inputs, pills */
+  --text-0: #e6ecd9;
+  --text-1: #c3ccb2;
+  --text-2: #9eaa8c;
+  --accent: #9ccc65;
+  --accent-text: #9ccc65;
+  --accent-fill: #9ccc65;
+  --on-accent: #141a12;
+  --danger-text: #ff7a66;
+  --danger-soft: #3a211b;
+  --success: #4fd1b8;
   --warning: #ffc94d;
   --warning-soft: #3a3322;
   --warning-fill: #ffc94d;
-  --on-warning: #0f1a2c;
-  --line: rgb(147 166 200 / 0.24);
-  --water: #5fa6e6;
+  --on-warning: #141a12;
+  --line: rgb(158 170 140 / 0.24);
+  --water: #7fae5a;
   --shadow: rgb(0 0 0 / 0.5);
 }
 
-/* Light (narsil-skin "narsil-light"): fills and small text use darker shades of accent and warning to stay legible. */
+/* Light: the same forest by day. Fills and small text use darker shades of accent and warning to stay legible. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --surface-0: #c9e7f1;
-  --surface-1: #d8eef6;
-  --surface-2: #e8f5fa;
-  --surface-3: #d8eef6;
-  --text-0: #0f2f47;
-  --text-1: #26475f;
-  --text-2: #3a5b72;
-  --accent: #1f83a8;
-  --accent-text: #186f8f;
-  --accent-fill: #186f8f;
+  --surface-0: #e2e8cf;
+  --surface-1: #ebf0de;
+  --surface-2: #f5f8ec;
+  --surface-3: #ebf0de;
+  --text-0: #1f2a17;
+  --text-1: #36452a;
+  --text-2: #4b5b3c;
+  --accent: #4e7d2a;
+  --accent-text: #3f6820;
+  --accent-fill: #3f6820;
   --on-accent: #ffffff;
-  --danger-text: #c2334a;
-  --danger-soft: #f6dde2;
-  --success: #2e8a5a;
-  --warning: #b07a12;
-  --warning-soft: #f7e8c4;
-  --warning-fill: #8a5f0e;
+  --danger-text: #b3302a;
+  --danger-soft: #f4ddd8;
+  --success: #1a6e5e;
+  --warning: #a86b0c;
+  --warning-soft: #f6e7c4;
+  --warning-fill: #87560a;
   --on-warning: #ffffff;
-  --line: rgb(15 47 71 / 0.18);
-  --water: #7cc6f2;
-  --shadow: rgb(15 47 71 / 0.3);
+  --line: rgb(31 42 23 / 0.18);
+  --water: #8fb86a;
+  --shadow: rgb(31 42 23 / 0.3);
 }
 
 :root {
@@ -284,7 +284,7 @@ textarea {
   height: 90px;
 }
 
-/* Head and shoulders in a small round window, for the panel header. */
+/* Her head in a small round window, for the panel header. */
 .pet--head {
   width: 34px;
   height: 34px;
@@ -306,12 +306,46 @@ textarea {
 }
 
 .pet--head .pet__img {
-  inset: auto;
-  top: -2px;
-  left: 50%;
-  width: auto;
-  height: 56px;
-  transform: translateX(-50%);
+  object-position: 50% 50%;
+  transform: scale(1.1);
+}
+
+/* One drawing for every pose: the pose shows as a glow in its color, pulsing while she works. */
+.pet--full {
+  --glow: transparent;
+}
+
+.pet--full.pet--trabajando {
+  --glow: var(--accent);
+}
+
+.pet--full.pet--necesita {
+  --glow: var(--warning);
+}
+
+.pet--full.pet--error {
+  --glow: var(--danger-text);
+}
+
+.pet--full.pet--terminado {
+  --glow: var(--success);
+}
+
+.pet--full .pet__img {
+  filter: drop-shadow(0 0 5px var(--glow));
+  transition: filter 300ms ease;
+}
+
+.pet--full.pet--trabajando .pet__img:not(.pet__img--out) {
+  animation:
+    pet-in 200ms ease-in-out both,
+    pet-pulse 1.6s ease-in-out 200ms infinite;
+}
+
+@keyframes pet-pulse {
+  50% {
+    filter: drop-shadow(0 0 1px var(--glow));
+  }
 }
 
 .pet__img--out {
@@ -330,7 +364,7 @@ textarea {
   }
 }
 
-/* narsilPet's water: rings spreading where she meets it, and a wave drifting under her. */
+/* The pond under the dock: rings spreading where she meets it, and a wave drifting under her. */
 .water {
   position: absolute;
   z-index: 0;
@@ -384,7 +418,7 @@ textarea {
   margin: 8px;
   display: flex;
   flex-direction: column;
-  /* narsilPet's card: light falling from the top. */
+  /* Light falling from the top, as through leaves. */
   background: radial-gradient(120% 70% at 50% 0%, var(--surface-2) 0%, var(--surface-0) 70%);
   color: var(--text-0);
   border: 1px solid var(--line);
@@ -1390,7 +1424,8 @@ textarea {
     transition: none;
   }
 
-  .pet__img {
+  .pet__img,
+  .pet--full.pet--trabajando .pet__img:not(.pet__img--out) {
     animation: none;
   }
 

@@ -13,12 +13,13 @@ Branch: feat/anduril-rebrand. Delivery: single PR, owner pushes. Test runner: `n
 
 ## Tasks
 
-- T1 (S4) inline: userData migration + test.
-- T2 (S1) inline: identifiers, file names, IPC channels, MCP server, pipe and discovery file, package metadata.
-- T3 (S1, S5) inline: user-facing strings, comments and docs.
-- T4 (S2) inline: Anduril skins and palette.
+- [x] T1 (S4) inline: userData migration + test. Commit fd17281.
+- [x] T2 (S1) inline: identifiers, file names, IPC channels, MCP server, pipe and discovery file, package metadata. Commit b7a1a2a.
+- [x] T3 (S1, S5) inline: user-facing strings, comments and docs. Commit c0fe79c.
+- [x] T4 (S2) inline: Anduril skins and palette. Last commit of the branch.
 
 ## Log
 
 - L1 (2026-12-01, owner): "Vamos a hacer un cambio en Narsil Proxy. Quiero volverlo Anduril Proxy. Es decir, lo único que vamos a cambiar son los skins y toda llamada a Narsil por Anduril. Revisa el plan. Sí."
 - L2 (2026-12-01, owner): "Apruebo el plan, ve con la A". Defaults kept: one-time userData migration with a test, installer note, MCP re-registration steps.
+- L3 (2026-12-01): skins built from anduril-bot 42e50cba `concepts/anduril`: black background cleared by a flood fill from the border, `anduril.png` (256 px still), `anduril.webp` (144 px loop, every third frame of the 20 fps head animation), `icon.png`/`icon-512.png`/`icon.ico` (head on a round forest badge with a bark rim). Poses share the drawing and show as a glow (accent pulsing while triaging, warning, danger, success). Forest palette checked for contrast: body text 5.5:1 or more in both themes. Checks: npm test 481 passed, typecheck, lint, format:check, build all clean.

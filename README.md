@@ -1,15 +1,14 @@
 # Anduril
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davshn/narsil-pet/main/assets/readme/greeting-claro.svg" width="150" alt="Anduril says hello (light mode)">
-  <img src="https://raw.githubusercontent.com/davshn/narsil-pet/main/assets/readme/greeting-oscuro.svg" width="150" alt="Anduril says hello (dark mode)">
+  <img src="resources/icon.png" width="150" alt="Anduril, a small forest cobra of bark and leaves with amber gem eyes">
 </p>
 
 > **Narsil Workshop · [narsil.davshn.tech](https://narsil.davshn.tech)**
 >
-> A free workshop, in English, Spanish, Italian, French, and Brazilian Portuguese, that teaches step by step how to build Claude Code mods like [Narsil](https://github.com/davshn/narsil-pet) and [Narsil Check](https://github.com/davshn/narsil-check), and how to build a Anduril desk bot with a body. No sign-up, no analytics, and it never asks for tokens or keys.
+> A free workshop, in English, Spanish, Italian, French, and Brazilian Portuguese, that teaches step by step how to build Claude Code mods like [Narsil](https://github.com/davshn/narsil-pet) and [Narsil Check](https://github.com/davshn/narsil-check), and how to build a Narsil desk bot with a body. No sign-up, no analytics, and it never asks for tokens or keys.
 
-Anduril is the desktop mail and calendar assistant that works alongside the [Narsil](https://github.com/davshn/narsil-pet) mods: a small sea serpent that floats in the bottom-right corner of your Windows desktop. She:
+Anduril is the desktop mail and calendar assistant that works alongside the [Narsil](https://github.com/davshn/narsil-pet) mods: a small forest cobra that floats in the bottom-right corner of your Windows desktop. She:
 
 - connects any number of Google accounts (Gmail and Google Calendar) and Microsoft accounts (Outlook.com, Hotmail and Microsoft 365), and shows them as one inbox and one meetings list,
 - watches each inbox for unread mail from the last two days by default, skipping Gmail's Promotions and Social tabs and Outlook's "Other" tab (see [Inbox settings](#inbox-settings)),
@@ -46,14 +45,14 @@ With more than one account connected, each email and meeting shows the address o
 | **Enviar respuesta** (send reply) | Sends your reply in the same thread and marks the email read. | Sends your reply in the same conversation and marks the email read. |
 
 ### Anduril on your desktop
-Anduril sits above the taskbar as a little sea serpent, drawn with the art from narsilPet.
+Anduril sits above the taskbar as a little forest cobra of bark and leaves, drawn from the Anduril concept art in [anduril-bot](https://github.com/davshn/anduril-bot).
 
 - The number next to Anduril shows how many unread emails are waiting.
-- Her pose shows what is going on: idle (she bobs in the water with narsilPet's `parada` loop), reading new mail while Claude triages it, asking for attention when mail waits or a meeting is about to start, showing an error, or celebrating for a few seconds after an action or reply succeeds.
-- The look follows the clock like the narsil-skin mod: a light theme from 6:00 to 17:59 and a dark theme the rest of the day, re-checked every 10 seconds. With reduced motion turned on in Windows, Anduril uses her still drawings and the theme changes without a fade.
+- She bobs and blinks over a small pond, and a glow around her shows what is going on: none while idle, a pulsing green while Claude triages new mail, amber when mail waits or a meeting is about to start, red for an error, and teal for a few seconds after an action or reply succeeds.
+- The look follows the clock like the narsil-skin mod: a light theme from 6:00 to 17:59 and a dark theme the rest of the day, re-checked every 10 seconds. With reduced motion turned on in Windows, Anduril uses her still drawing, the glow stops pulsing, and the theme changes without a fade.
 - Click her to open the panel. Drag the bar above her, or the panel header, to move Anduril.
-- Closing the panel (the minus button) shrinks Anduril back to the docked serpent. It keeps running.
-- The tray icon (narsilPet's icon) lets you show or hide Anduril, check now, start Anduril with Windows, or quit.
+- Closing the panel (the minus button) shrinks Anduril back to the docked cobra. It keeps running.
+- The tray icon (her head on a round forest badge) lets you show or hide Anduril, check now, start Anduril with Windows, or quit.
 
 ### Rules
 Rules live in your accounts: each rule is a Gmail filter or an Outlook inbox rule on one account, so it keeps working with your PC off. Anduril only manages them. The **Reglas** (rules) tab shows **Reglas en tus cuentas** (rules in your accounts), grouped by account.
@@ -410,7 +409,7 @@ Anduril is made for Windows. The same code runs on macOS 12 or later, but it has
 | Installer | `npm run dist`: an NSIS installer with a Start Menu shortcut | `npm run dist:mac`: an unsigned `.dmg` |
 | Tested | Yes | Not yet: signing in with Google or Microsoft, notifications, and the menu bar icon have not been tried on a Mac |
 
-On a Mac the app icon is the 256 px icon scaled up to 512 px (`resources/icon-512.png`). Replace it with a native 1024 px icon for a sharper Dock and Finder icon.
+On a Mac the app icon is `resources/icon-512.png`, drawn at 512 px. Replace it with a native 1024 px icon for a sharper Dock and Finder icon.
 
 ## Claude usage and privacy
 
@@ -425,7 +424,7 @@ Anduril works alongside these mods. Each one installs on its own:
 
 | | What it is |
 | --- | --- |
-| [Narsil](https://github.com/davshn/narsil-pet) | The Claude Code mod: a band above the prompt that shows what Claude is doing, with voice and alerts. This app uses her art. |
+| [Narsil](https://github.com/davshn/narsil-pet) | The Claude Code mod: a band above the prompt that shows what Claude is doing, with voice and alerts. |
 | [Narsil Check](https://github.com/davshn/narsil-check) | A side pane that checks the project you are working on. |
 | [Narsil Skin](https://github.com/davshn/narsil-skin) | Color themes and animated wallpapers for the Claude desktop app. |
 | [Narsil for Android](https://github.com/davshn/narsil-android) | `claude.ai` and Narsil's phone alerts in one Android app. |
@@ -461,7 +460,7 @@ npm run dist
 
 `npm run format` formats the code with Prettier. ESLint runs from `tools/eslint`, which `npm install` sets up, on TypeScript 6 until typescript-eslint supports TypeScript 7. GitHub Actions runs the type check, tests, build, lint and format check on every pull request and push to `main`. Its actions are pinned by full commit SHA, with the version tag in a comment (`# vX.Y.Z`), and Dependabot keeps them current with one grouped pull request a month. It opens another for the npm packages of the app and of `tools/eslint`.
 
-`npm run dist` builds a Windows installer in `dist/`. The app and installer icon is `resources/icon-oscuro.ico`. The tray icon and Anduril's notification faces are PNGs in `resources/`, which electron-builder copies next to the app as `resources/icons` (`extraResources`); unpackaged, Anduril reads them from the repository's `resources/` folder.
+`npm run dist` builds a Windows installer in `dist/`. The app and installer icon is `resources/icon.ico`. The tray icon and Anduril's notification face are PNGs in `resources/`, which electron-builder copies next to the app as `resources/icons` (`extraResources`); unpackaged, Anduril reads them from the repository's `resources/` folder.
 
 The shared-list policies are tested in `supabase/tests/` against a local Supabase in Docker:
 

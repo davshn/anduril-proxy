@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { themeAt } from '@shared/dayNight'
 import {
   IPC,
   TASK_STATUSES,
@@ -107,7 +106,7 @@ function resourcePath(name: string): string {
   return app.isPackaged ? join(process.resourcesPath, 'icons', name) : join(app.getAppPath(), 'resources', name)
 }
 
-/** narsilPet's app icon, scaled for the notification area. */
+/** The app icon, scaled for the notification area. */
 /** The macOS menu bar is about 22 points tall, so its icon is smaller than a Windows tray icon. */
 const TRAY_SIZE = process.platform === 'darwin' ? 18 : 32
 
@@ -115,21 +114,13 @@ function trayIcon(): Electron.NativeImage {
   return nativeImage.createFromPath(resourcePath('icon.png')).resize({ width: TRAY_SIZE, height: TRAY_SIZE, quality: 'best' })
 }
 
-const faces = new Map<string, Electron.NativeImage>()
+let face: Electron.NativeImage | null = null
 
-/**
- * Anduril's head and shoulders from her still, in the claro or oscuro variant of the hour: the
- * square at the top of the drawing, the same crop the panel header shows.
- */
+/** Anduril's head, the same drawing in both themes and the one the panel header shows. */
 function notificationIcon(): Electron.NativeImage {
-  const variant = themeAt(new Date()) === 'light' ? 'claro' : 'oscuro'
-  const cached = faces.get(variant)
-  if (cached) return cached
-  const still = nativeImage.createFromPath(resourcePath(`anduril-${variant}.png`))
-  const { width, height } = still.getSize()
-  const side = Math.min(width, height)
-  const face = still.isEmpty() ? trayIcon() : still.crop({ x: Math.floor((width - side) / 2), y: 0, width: side, height: side })
-  faces.set(variant, face)
+  if (face) return face
+  const still = nativeImage.createFromPath(resourcePath('anduril.png'))
+  face = still.isEmpty() ? trayIcon() : still
   return face
 }
 
