@@ -150,6 +150,15 @@ describe('htmlToText', () => {
     expect(htmlToText('<style>never closed <b>x</b>')).toBe('never closed x')
   })
 
+  it('does not let a stray "<" swallow the line break or the style block after it', () => {
+    expect(htmlToText('a < b<br>c')).toBe('a < b\nc')
+    expect(htmlToText('a < b <style>p{}</style>')).toBe('a < b')
+  })
+
+  it('drops a block whatever its case, also next to a letter whose lower case is longer', () => {
+    expect(htmlToText('İ<STYLE>p{}</style>ok<script>x()</SCRIPT>')).toBe('İ ok')
+  })
+
   it('strips hostile markup in linear time', () => {
     const size = 400_000
     const hostile = ['<'.repeat(size), '<style>'.repeat(size / 8), '\f'.repeat(size), `<${'a'.repeat(size)}`]

@@ -57,56 +57,59 @@ export const MAX_HTML_CHARS = 1_000_000
 /** Longest sender, reply address or subject Narsil keeps. */
 export const MAX_HEADER_CHARS = 2000
 
-const BLOCK_TAGS = ['style', 'script'] as const
-const BR_TAG = /^br\s*\/?$/i
-/** `<br` plus spaces and `/`; a longer tag is never a line break. */
-const MAX_BR_CHARS = 16
-
 /**
- * Replaces tags with a space, `<br>` with a line break, and style and script blocks with a
- * space. One pass over the text: email HTML comes from outside senders, and a pattern that
+ * Replaces style and script blocks with a space; a block that never closes is left for dropTags.
+ * Email HTML comes from outside senders, so this and dropTags read the text once: a pattern that
  * rescans the rest of the body at every `<` would freeze Narsil on a crafted message.
  */
-function stripTags(html: string): string {
-  const lower = html.toLowerCase()
-  // Lowercasing can change the length of a few characters; then closing tags are matched as written.
-  const folded = lower.length === html.length ? lower : html
-  const noClosing = new Set<string>()
+function dropBlocks(html: string): string {
+  const opening = /<(style|script)/gi
+  const neverCloses = new Set<string>()
+  const out: string[] = []
+  let at = 0
+  for (let match = opening.exec(html); match; match = opening.exec(html)) {
+    const name = (match[1] ?? '').toLowerCase()
+    if (neverCloses.has(name)) continue
+    const tagEnd = html.indexOf('>', opening.lastIndex)
+    if (tagEnd < 0) break
+    const closing = new RegExp(`</${name}>`, 'gi')
+    closing.lastIndex = tagEnd + 1
+    const closed = closing.exec(html)
+    if (!closed) {
+      // Nothing closes this block from here on, so no later search can find a closing tag either.
+      neverCloses.add(name)
+      continue
+    }
+    out.push(html.slice(at, match.index), ' ')
+    at = closed.index + closed[0].length
+    opening.lastIndex = at
+  }
+  out.push(html.slice(at))
+  return out.join('')
+}
+
+/** Replaces every `<...>` with a space. A `<` that never closes and an empty `<>` stay as text. */
+function dropTags(html: string): string {
   const out: string[] = []
   let at = 0
   while (at < html.length) {
     const open = html.indexOf('<', at)
     const close = open < 0 ? -1 : html.indexOf('>', open + 1)
-    if (close < 0) {
-      out.push(html.slice(at))
-      break
-    }
-    out.push(html.slice(at, open))
+    if (close < 0) break
     if (close === open + 1) {
-      out.push('<')
+      out.push(html.slice(at, close))
       at = close
       continue
     }
+    out.push(html.slice(at, open), ' ')
     at = close + 1
-    const block = BLOCK_TAGS.find((name) => folded.startsWith(name, open + 1))
-    if (block && !noClosing.has(block)) {
-      const closing = `</${block}>`
-      const end = folded.indexOf(closing, at)
-      if (end >= 0) {
-        out.push(' ')
-        at = end + closing.length
-        continue
-      }
-      // Nothing closes this block from here on, so no later search can find a closing tag either.
-      noClosing.add(block)
-    }
-    out.push(close - open - 1 <= MAX_BR_CHARS && BR_TAG.test(html.slice(open + 1, close)) ? '\n' : ' ')
   }
+  out.push(html.slice(at))
   return out.join('')
 }
 
 export function htmlToText(html: string): string {
-  return stripTags(html.slice(0, MAX_HTML_CHARS))
+  return dropTags(dropBlocks(html.slice(0, MAX_HTML_CHARS)).replace(/<br\s*\/?>/gi, '\n'))
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (match, entity: string) => {
       if (entity.startsWith('#x') || entity.startsWith('#X')) return codePoint(parseInt(entity.slice(2), 16))
       if (entity.startsWith('#')) return codePoint(parseInt(entity.slice(1), 10))

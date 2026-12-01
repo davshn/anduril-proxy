@@ -67,7 +67,7 @@ export function createMcpHandlers({ service, tasks, tasksChanged, shared }: McpT
         from: email.from,
         // Where reply_email sends; a reply address that is not the sender's is a common phishing trick.
         replyTo: email.replyTo,
-        ...(emailAddress(email.replyTo) !== emailAddress(email.from) ? { replyToDiffers: true } : {}),
+        ...(repliesElsewhere(email.from, email.replyTo) ? { replyToDiffers: true } : {}),
         subject: email.subject,
         snippet: email.snippet,
         receivedAt: email.receivedAt,
@@ -163,6 +163,20 @@ export function createMcpHandlers({ service, tasks, tasksChanged, shared }: McpT
       return group ? { ...group, account: emailOf(accountId) } : { accountId, account: emailOf(accountId) }
     }
   }
+}
+
+/**
+ * True unless every address a reply goes to is the sender's own. A reply list may name several
+ * addresses, and one that names none cannot be vouched for.
+ */
+function repliesElsewhere(from: string, replyTo: string): boolean {
+  if (replyTo === from) return false
+  const sender = emailAddress(from)
+  const targets = replyTo
+    .toLowerCase()
+    .split(/[\s,;<>"]+/)
+    .filter((part) => part.includes('@'))
+  return targets.length === 0 || targets.some((target) => target !== sender)
 }
 
 /** A condition left out means "no condition on that field". */

@@ -279,11 +279,13 @@ export class SharedAuth {
       )
       server.on('request', (req: IncomingMessage, res: ServerResponse) => {
         const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-        // The provider comes back by navigating the browser, with a code or an error. An image
-        // or a fetch() from some other page is not that, and must not end the sign-in.
+        // The provider comes back by navigating the browser tab, with a code or an error. An image,
+        // a fetch() or a frame from some other page is not that, and must not end the sign-in.
         const mode = req.headers['sec-fetch-mode']
+        const dest = req.headers['sec-fetch-dest']
+        const navigated = (mode === undefined || mode === 'navigate') && (dest === undefined || dest === 'document')
         const answered = url.searchParams.has('code') || url.searchParams.has('error')
-        if (url.pathname !== SHARED_REDIRECT_PATH || !answered || (mode !== undefined && mode !== 'navigate')) {
+        if (url.pathname !== SHARED_REDIRECT_PATH || !answered || !navigated) {
           res.writeHead(404).end()
           return
         }
