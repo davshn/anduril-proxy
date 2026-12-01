@@ -21,6 +21,7 @@ import {
 } from '@shared/types'
 import { SecureStore } from './adapters/secureStore'
 import { moveLegacyUserData } from './adapters/legacyUserData'
+import { APP_USER_MODEL_ID } from './adapters/appUserModelId'
 import { MAX_MEETING_LOCATION, MAX_MEETING_TITLE, AndurilService, type AndurilEvents } from './app/andurilService'
 import { AccountRegistry, AccountSettingsSchema, migrateLegacyGoogleTokens } from './app/accounts'
 import { RulesFileStore } from './adapters/rulesStore'
@@ -487,7 +488,7 @@ if (legacy.kind === 'failed') {
 
   void app.whenReady().then(() => {
     // Windows names toasts after this id; on macOS Anduril lives in the menu bar, not the Dock.
-    if (process.platform === 'win32') app.setAppUserModelId('com.anduril.desktop')
+    if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID)
     if (process.platform === 'darwin') app.dock?.hide()
     createWindow()
     createTray()
