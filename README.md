@@ -432,7 +432,7 @@ Anduril works alongside these mods. Each one installs on its own:
 
 ## Development
 
-Contributions are welcome: open an issue or a pull request on [GitHub](https://github.com/davshn/narsil-proxy).
+Contributions are welcome: open an issue or a pull request on [GitHub](https://github.com/davshn/anduril-proxy).
 
 ```powershell
 npm run dev
