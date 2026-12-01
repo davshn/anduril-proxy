@@ -306,46 +306,12 @@ textarea {
 }
 
 .pet--head .pet__img {
-  object-position: 50% 50%;
-  transform: scale(1.1);
-}
-
-/* One drawing for every pose: the pose shows as a glow in its color, pulsing while she works. */
-.pet--full {
-  --glow: transparent;
-}
-
-.pet--full.pet--trabajando {
-  --glow: var(--accent);
-}
-
-.pet--full.pet--necesita {
-  --glow: var(--warning);
-}
-
-.pet--full.pet--error {
-  --glow: var(--danger-text);
-}
-
-.pet--full.pet--terminado {
-  --glow: var(--success);
-}
-
-.pet--full .pet__img {
-  filter: drop-shadow(0 0 5px var(--glow));
-  transition: filter 300ms ease;
-}
-
-.pet--full.pet--trabajando .pet__img:not(.pet__img--out) {
-  animation:
-    pet-in 200ms ease-in-out both,
-    pet-pulse 1.6s ease-in-out 200ms infinite;
-}
-
-@keyframes pet-pulse {
-  50% {
-    filter: drop-shadow(0 0 1px var(--glow));
-  }
+  inset: auto;
+  top: 0;
+  left: 50%;
+  width: auto;
+  height: 64px;
+  transform: translateX(-50%);
 }
 
 .pet__img--out {
@@ -1424,8 +1390,7 @@ textarea {
     transition: none;
   }
 
-  .pet__img,
-  .pet--full.pet--trabajando .pet__img:not(.pet__img--out) {
+  .pet__img {
     animation: none;
   }
 

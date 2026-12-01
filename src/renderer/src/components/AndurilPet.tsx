@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from '../theme'
-import { petArtName, type Pose } from './petArt'
+import type { Theme } from '@shared/dayNight'
+import { useReducedMotion, useTheme } from '../theme'
+import { petArtNames, type Pose } from './petArt'
 
 export type { Pose }
 
@@ -30,10 +31,11 @@ export function petPose(s: PoseState): Pose {
 // Bundled by Vite, so they load from the app itself (CSP `img-src 'self'`).
 const ART = import.meta.glob<string>('../assets/anduril/*.{png,webp}', { eager: true, import: 'default' })
 
-/** The animated loop when motion is welcome, else the still. */
-function artFor(animated: boolean): string {
-  const animation = animated ? ART[`../assets/anduril/${petArtName(true)}`] : undefined
-  return animation ?? ART[`../assets/anduril/${petArtName(false)}`] ?? ''
+/** The animated loop for the pose when motion is welcome, else the still. */
+function artFor(pose: Pose, theme: Theme, animated: boolean): string {
+  const { loop, still } = petArtNames(pose, theme)
+  const animation = animated ? ART[`../assets/anduril/${loop}`] : undefined
+  return animation ?? ART[`../assets/anduril/${still}`] ?? ''
 }
 
 // Like the narsilPet overlay: a drawing fades into the next, and each stays a
@@ -53,10 +55,11 @@ interface AndurilPetProps {
   variant?: 'full' | 'head'
 }
 
-/** Anduril, the chibi forest cobra, with a glow that shows her pose. Decorative: callers label their buttons. */
+/** Anduril, the chibi forest cobra, drawn in the art of the current theme. Decorative: callers label their buttons. */
 export function AndurilPet({ pose, variant = 'full' }: AndurilPetProps): React.JSX.Element {
+  const theme = useTheme()
   const reduceMotion = useReducedMotion()
-  const wanted = artFor(variant === 'full' && !reduceMotion)
+  const wanted = artFor(pose, theme, variant === 'full' && !reduceMotion)
 
   const [layers, setLayers] = useState<Layer[]>(() => [{ id: 0, src: wanted, leaving: false }])
   const shown = useRef({ src: wanted, at: performance.now() })
@@ -99,7 +102,7 @@ export function AndurilPet({ pose, variant = 'full' }: AndurilPetProps): React.J
   )
 
   return (
-    <span className={`pet pet--${variant} pet--${pose}`} aria-hidden="true">
+    <span className={`pet pet--${variant}`} aria-hidden="true">
       {layers.map((l) => (
         <img key={l.id} className={l.leaving ? 'pet__img pet__img--out' : 'pet__img'} src={l.src} alt="" draggable={false} />
       ))}
