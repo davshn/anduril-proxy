@@ -1,10 +1,22 @@
-/** What Anduril is doing; each pose shows as a glow around her. */
+import type { Theme } from '@shared/dayNight'
+
+/** The poses Anduril takes, named as her stills. */
 export type Pose = 'base' | 'trabajando' | 'necesita' | 'error' | 'terminado'
 
 /**
- * Anduril has one drawing for every pose and both themes: the head from anduril-bot's concept art.
- * The animated loop (a bob and a blink) when motion is welcome, else the still.
+ * There is no `base` loop: while idle she plays the `parada` loop (dozing), and `base` stays the
+ * still for reduced motion and the small head crop.
  */
-export function petArtName(animated: boolean): string {
-  return animated ? 'anduril.webp' : 'anduril.png'
+const LOOP: Record<Pose, string> = {
+  base: 'parada',
+  trabajando: 'trabajando',
+  necesita: 'necesita',
+  error: 'error',
+  terminado: 'terminado'
+}
+
+/** The file names of a pose's animated loop and its still, in the theme's variant. */
+export function petArtNames(pose: Pose, theme: Theme): { loop: string; still: string } {
+  const variant = theme === 'light' ? 'claro' : 'oscuro'
+  return { loop: `${LOOP[pose]}-${variant}.webp`, still: `${pose}-${variant}.png` }
 }
