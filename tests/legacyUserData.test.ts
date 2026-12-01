@@ -47,6 +47,18 @@ describe('moveLegacyUserData', () => {
     expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('[]')
   })
 
+  it('moves it over a userData folder that holds only what Chromium made', () => {
+    seedLegacy()
+    mkdirSync(join(current(), 'GPUCache'), { recursive: true })
+    writeFileSync(join(current(), 'Local State'), '{}')
+
+    expect(moveLegacyUserData(current())).toEqual({ kind: 'moved' })
+
+    expect(existsSync(legacy())).toBe(false)
+    expect(existsSync(join(current(), 'GPUCache'))).toBe(false)
+    expect(readFileSync(join(current(), 'secrets', 'anthropic-key'), 'utf8')).toBe('sealed')
+  })
+
   it('leaves both folders alone once userData holds data', () => {
     seedLegacy()
     mkdirSync(current())
