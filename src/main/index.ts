@@ -21,6 +21,7 @@ import {
   type TasksResult
 } from '@shared/types'
 import { SecureStore } from './adapters/secureStore'
+import { moveLegacyUserData } from './adapters/legacyUserData'
 import { MAX_MEETING_LOCATION, MAX_MEETING_TITLE, NarsilService, type NarsilEvents } from './app/narsilService'
 import { AccountRegistry, AccountSettingsSchema, migrateLegacyGoogleTokens } from './app/accounts'
 import { RulesFileStore } from './adapters/rulesStore'
@@ -479,7 +480,13 @@ function startMcp(svc: NarsilService, tasks: TaskList, shared: SharedMcpDeps): v
   )
 }
 
-if (!app.requestSingleInstanceLock()) {
+// Before the lock below creates userData: the data of the former narsil-proxy folder moves in once.
+const legacy = moveLegacyUserData(app.getPath('userData'))
+if (legacy.kind === 'failed') {
+  console.error('Could not move the narsil-proxy data folder:', legacy.error)
+  dialog.showErrorBox('Anduril', 'No se pudieron traer los datos de Narsil. Cierra Narsil y vuelve a abrir Anduril.')
+  app.exit(1)
+} else if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => win?.showInactive())

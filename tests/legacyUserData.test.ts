@@ -1,0 +1,85 @@
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { moveLegacyUserData } from '../src/main/adapters/legacyUserData'
+
+const root = mkdtempSync(join(tmpdir(), 'anduril-legacy-'))
+let appData = ''
+let count = 0
+
+beforeEach(() => {
+  appData = join(root, String(count++))
+  mkdirSync(appData)
+})
+
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true })
+})
+
+const legacy = (): string => join(appData, 'narsil-proxy')
+const current = (): string => join(appData, 'anduril-proxy')
+
+function seedLegacy(): void {
+  mkdirSync(join(legacy(), 'secrets'), { recursive: true })
+  writeFileSync(join(legacy(), 'secrets', 'anthropic-key'), 'sealed')
+  writeFileSync(join(legacy(), 'tasks.json'), '[]')
+}
+
+describe('moveLegacyUserData', () => {
+  it('moves the whole narsil-proxy folder into a missing userData folder', () => {
+    seedLegacy()
+
+    expect(moveLegacyUserData(current())).toEqual({ kind: 'moved' })
+
+    expect(existsSync(legacy())).toBe(false)
+    expect(readFileSync(join(current(), 'secrets', 'anthropic-key'), 'utf8')).toBe('sealed')
+    expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('[]')
+  })
+
+  it('moves it into an empty userData folder', () => {
+    seedLegacy()
+    mkdirSync(current())
+
+    expect(moveLegacyUserData(current())).toEqual({ kind: 'moved' })
+
+    expect(existsSync(legacy())).toBe(false)
+    expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('[]')
+  })
+
+  it('leaves both folders alone once userData holds data', () => {
+    seedLegacy()
+    mkdirSync(current())
+    writeFileSync(join(current(), 'tasks.json'), '["kept"]')
+
+    expect(moveLegacyUserData(current())).toEqual({ kind: 'none' })
+
+    expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('["kept"]')
+    expect(readFileSync(join(legacy(), 'tasks.json'), 'utf8')).toBe('[]')
+  })
+
+  it('does nothing when there is no narsil-proxy folder', () => {
+    expect(moveLegacyUserData(current())).toEqual({ kind: 'none' })
+
+    expect(existsSync(current())).toBe(false)
+  })
+
+  it('does nothing when userData is the narsil-proxy folder itself', () => {
+    seedLegacy()
+
+    expect(moveLegacyUserData(legacy())).toEqual({ kind: 'none' })
+
+    expect(existsSync(join(legacy(), 'tasks.json'))).toBe(true)
+  })
+
+  it('reports a failed move and keeps the data where it was', () => {
+    seedLegacy()
+    // A file in the way of the target: neither missing nor an empty folder, so the rename cannot happen.
+    writeFileSync(current(), '')
+
+    const result = moveLegacyUserData(current())
+
+    expect(result.kind).toBe('failed')
+    expect(readFileSync(join(legacy(), 'tasks.json'), 'utf8')).toBe('[]')
+  })
+})
