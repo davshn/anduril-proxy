@@ -57,34 +57,55 @@ function removeQuietly(path: string): void {
  * whole or not at all. When that rename fails, the leftovers go back, so neither folder changes.
  * Must run before anything opens `userData`.
  */
+function holdsAppData(path: string): boolean {
+  try {
+    return readdirSync(path).some((entry) => APP_DATA.includes(entry))
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Puts the set-aside folder back while userData is missing, and otherwise clears it, but never
+ * deletes one that holds the app's data: that stays where it is rather than be lost.
+ */
+function settleAside(aside: string, userData: string, rename: Rename): void {
+  if (!existsSync(aside)) return
+  if (!existsSync(userData)) {
+    try {
+      rename(aside, userData)
+      return
+    } catch {
+      // Left in place below; userData is missing, so the next start tries the move again.
+    }
+  }
+  if (!holdsAppData(aside)) removeQuietly(aside)
+}
+
 export function moveLegacyUserData(userData: string, rename: Rename = renameSync): LegacyMove {
   const legacy = join(dirname(userData), LEGACY_USER_DATA)
   if (legacy === userData || !existsSync(legacy)) return { kind: 'none' }
-  const aside = `${userData}.before-narsil-move`
+  // Unique to this process, so another Anduril starting at the same moment never touches it.
+  const aside = `${userData}.before-narsil-move-${process.pid}`
   let setAside = false
   try {
     if (existsSync(userData)) {
       if (readdirSync(userData).some((entry) => APP_DATA.includes(entry))) return { kind: 'kept', legacy }
-      removeQuietly(aside)
       renameWithRetry(userData, aside, rename)
       setAside = true
+      // Another Anduril moved the Narsil data in just before: it goes back, untouched.
+      if (holdsAppData(aside)) {
+        settleAside(aside, userData, rename)
+        return existsSync(aside) ? { kind: 'failed', error: new Error(`The data was left in ${aside}.`) } : { kind: 'none' }
+      }
     }
     renameWithRetry(legacy, userData, rename)
   } catch (error) {
+    if (setAside) settleAside(aside, userData, rename)
     // Another Anduril starting at the same moment moved the folder first.
-    if (errorCode(error) === 'ENOENT' && !existsSync(legacy)) {
-      if (setAside) removeQuietly(aside)
-      return { kind: 'none' }
-    }
-    if (setAside) {
-      try {
-        rename(aside, userData)
-      } catch {
-        // userData is missing then, so the next start tries the move again.
-      }
-    }
+    if (errorCode(error) === 'ENOENT' && !existsSync(legacy)) return { kind: 'none' }
     return { kind: 'failed', error }
   }
-  if (setAside) removeQuietly(aside)
+  if (setAside) settleAside(aside, userData, rename)
   return { kind: 'moved' }
 }

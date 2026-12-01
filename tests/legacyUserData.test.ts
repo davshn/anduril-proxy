@@ -107,7 +107,7 @@ describe('moveLegacyUserData', () => {
 
     expect(result.kind).toBe('failed')
     expect(existsSync(join(current(), 'GPUCache'))).toBe(true)
-    expect(existsSync(`${current()}.before-narsil-move`)).toBe(false)
+    expect(existsSync(`${current()}.before-narsil-move-${process.pid}`)).toBe(false)
     expect(readFileSync(join(legacy(), 'secrets', 'anthropic-key'), 'utf8')).toBe('sealed')
   })
 
@@ -138,6 +138,27 @@ describe('moveLegacyUserData', () => {
     expect(moveLegacyUserData(current(), raced)).toEqual({ kind: 'none' })
 
     expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('[]')
-    expect(existsSync(`${current()}.before-narsil-move`)).toBe(false)
+    expect(existsSync(`${current()}.before-narsil-move-${process.pid}`)).toBe(false)
+  })
+
+  it('never loses the data another Anduril moved in while this one was setting leftovers aside', () => {
+    seedLegacy()
+    mkdirSync(join(current(), 'GPUCache'), { recursive: true })
+    let raced = false
+    const late: Rename = (from, to) => {
+      if (from === current() && !raced) {
+        raced = true
+        // The other instance sets its leftovers aside and moves the Narsil folder in first.
+        renameSync(current(), join(appData, 'other-aside'))
+        renameSync(legacy(), current())
+      }
+      renameSync(from, to)
+    }
+
+    expect(moveLegacyUserData(current(), late)).toEqual({ kind: 'none' })
+
+    expect(readFileSync(join(current(), 'secrets', 'anthropic-key'), 'utf8')).toBe('sealed')
+    expect(readFileSync(join(current(), 'tasks.json'), 'utf8')).toBe('[]')
+    expect(existsSync(`${current()}.before-narsil-move-${process.pid}`)).toBe(false)
   })
 })
