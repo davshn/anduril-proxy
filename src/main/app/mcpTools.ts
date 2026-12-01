@@ -1,4 +1,5 @@
 import { parseToolArgs as parse, type McpToolName } from '../../mcp/protocol'
+import { emailAddress } from '@shared/rules'
 import type { PendingTask } from '@shared/types'
 import type { NarsilService } from './narsilService'
 import type { TaskList } from './tasks'
@@ -64,6 +65,9 @@ export function createMcpHandlers({ service, tasks, tasksChanged, shared }: McpT
         key,
         account: emailOf(email.accountId),
         from: email.from,
+        // Where reply_email sends; a reply address that is not the sender's is a common phishing trick.
+        replyTo: email.replyTo,
+        ...(emailAddress(email.replyTo) !== emailAddress(email.from) ? { replyToDiffers: true } : {}),
         subject: email.subject,
         snippet: email.snippet,
         receivedAt: email.receivedAt,
@@ -132,8 +136,9 @@ export function createMcpHandlers({ service, tasks, tasksChanged, shared }: McpT
     },
     reply_email: async (args) => {
       const { key, body } = parse('reply_email', args)
+      const to = service.inboxItems().find((item) => item.key === key)?.email.replyTo
       await service.sendReply(key, body)
-      return { replied: key }
+      return { replied: key, ...(to ? { to } : {}) }
     },
     create_meeting: async (args) => {
       const { accountId, ...meeting } = parse('create_meeting', args)
