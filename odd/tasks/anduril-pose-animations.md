@@ -13,9 +13,9 @@ Branch: feat/anduril-pose-animations. Delivery: single PR, owner pushes. Test ru
 
 ## Tasks
 
-- [x] T1 (S1-S3, S5) inline: Gemini pictures (12) and Flow loops (10), sources and prompts in `src/renderer/src/assets/anduril-src/`.
-- [x] T2 (S1, S5) inline: encoder `tools/anduril-anim/encode.ps1` and the 22 files in `src/renderer/src/assets/anduril/`.
-- [x] T3 (S4) inline: petArt, AndurilPet, styles, tests.
+- [x] T1 (S1-S3, S5) inline: Gemini pictures (12) and Flow loops (10), sources and prompts in `src/renderer/src/assets/anduril-src/`. Commit f6d577e.
+- [x] T2 (S1, S5) inline: encoder `tools/anduril-anim/encode.ps1` and the 22 files in `src/renderer/src/assets/anduril/`. Commits f6d577e (encoder) and 9e8f7fa (assets).
+- [x] T3 (S4) inline: petArt, AndurilPet, styles, tests. Commit 9e8f7fa.
 
 ## Log
 
