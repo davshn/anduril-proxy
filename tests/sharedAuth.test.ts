@@ -176,6 +176,23 @@ describe('SharedAuth', () => {
     expect(client()?.exchangeCodeForSession).toHaveBeenCalledWith('good-code', { flowId: 'flow-7' })
   })
 
+  it('ignores a callback another page loads in the background, and one that carries no answer', async () => {
+    const { auth, client } = setup(null)
+    const signingIn = auth.signIn()
+    await vi.waitFor(() => expect(client()?.redirectTo).toBeDefined())
+    const callback = client()?.redirectTo ?? ''
+    const load = (url: string, headers: Record<string, string> = {}): Promise<number | undefined> =>
+      new Promise((resolve) => get(url, { headers }, (res) => resolve(res.resume().statusCode)))
+    // What <img> or fetch() from any web page sends: not a navigation of the browser itself.
+    expect(await load(`${callback}?error=access_denied`, { 'Sec-Fetch-Mode': 'no-cors', 'Sec-Fetch-Dest': 'image' })).toBe(404)
+    expect(await load(`${callback}?code=good-code`, { 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' })).toBe(404)
+    expect(await load(`${callback}?error=access_denied`, { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'iframe' })).toBe(404)
+    expect(await load(callback)).toBe(404)
+    expect(client()?.exchangeCodeForSession).not.toHaveBeenCalled()
+    expect(await load(`${callback}?code=good-code`, { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' })).toBe(200)
+    expect(await signingIn).toMatchObject({ email: 'ana@gmail.com' })
+  })
+
   it('leaves no timer behind when the browser cannot open', async () => {
     const unhandled = vi.fn()
     process.on('unhandledRejection', unhandled)

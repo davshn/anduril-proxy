@@ -12,3 +12,17 @@ updates:
       prefix: ci
       include: scope
     labels: []
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /tools/eslint
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: []

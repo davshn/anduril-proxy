@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReplyRaw, htmlToText, parseMessage, replySubject } from '../src/main/domain/email'
+import { MAX_HEADER_CHARS, MAX_HTML_CHARS, buildReplyRaw, htmlToText, parseMessage, replySubject } from '../src/main/domain/email'
 
 const b64url = (s: string): string => Buffer.from(s, 'utf8').toString('base64url')
 const decodeRaw = (raw: string): string => Buffer.from(raw, 'base64url').toString('utf8')
@@ -137,6 +137,56 @@ describe('htmlToText', () => {
 
   it('collapses NBSP, spaces and tabs into one space', () => {
     expect(htmlToText('<p>a&nbsp; \t b</p>')).toBe('a b')
+  })
+
+  it('drops style and script blocks, turns <br> into a line break and collapses blank lines', () => {
+    const html = '<style>p { color: red }</style><p>Hola<br/>Ana</p>\n \n<SCRIPT type="x">alert(1)</SCRIPT><BR >fin'
+    expect(htmlToText(html)).toBe('Hola\nAna\nfin')
+  })
+
+  it('keeps a "<" that never closes, and an empty "<>", as text', () => {
+    expect(htmlToText('1 < 2')).toBe('1 < 2')
+    expect(htmlToText('a <> b')).toBe('a <> b')
+    expect(htmlToText('<style>never closed <b>x</b>')).toBe('never closed x')
+  })
+
+  it('does not let a stray "<" swallow the line break or the style block after it', () => {
+    expect(htmlToText('a < b<br>c')).toBe('a < b\nc')
+    expect(htmlToText('a < b <style>p{}</style>')).toBe('a < b')
+  })
+
+  it('drops a block whatever its case, also next to a letter whose lower case is longer', () => {
+    expect(htmlToText('İ<STYLE>p{}</style>ok<script>x()</SCRIPT>')).toBe('İ ok')
+  })
+
+  it('strips hostile markup in linear time', () => {
+    const size = 400_000
+    const hostile = ['<'.repeat(size), '<style>'.repeat(size / 8), '\f'.repeat(size), `<${'a'.repeat(size)}`]
+    const started = performance.now()
+    for (const html of hostile) htmlToText(html)
+    expect(performance.now() - started).toBeLessThan(2000)
+  })
+
+  it('reads only the first MAX_HTML_CHARS of a body', () => {
+    const text = htmlToText(`${'a'.repeat(MAX_HTML_CHARS)}<p>tail</p>`)
+    expect(text).toHaveLength(MAX_HTML_CHARS)
+    expect(text).not.toContain('tail')
+  })
+})
+
+describe('parseMessage header bounds', () => {
+  it('cuts a sender or subject no real mail client writes', () => {
+    const huge = '<'.repeat(MAX_HEADER_CHARS * 3)
+    const parsed = parseMessage(
+      {
+        ...baseMessage,
+        payload: { ...baseMessage.payload, headers: ['From', 'Reply-To', 'Subject'].map((name) => ({ name, value: huge })) }
+      },
+      'a1'
+    )
+    expect(parsed.summary.from).toHaveLength(MAX_HEADER_CHARS)
+    expect(parsed.replyTo).toHaveLength(MAX_HEADER_CHARS)
+    expect(parsed.summary.subject).toHaveLength(MAX_HEADER_CHARS)
   })
 })
 

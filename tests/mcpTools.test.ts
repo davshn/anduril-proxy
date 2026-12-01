@@ -111,6 +111,7 @@ describe('createMcpHandlers', () => {
         key: 'a1:m1',
         account: 'yo@gmail.com',
         from: 'Ana <ana@x.com>',
+        replyTo: 'ana@x.com',
         subject: 'Factura',
         snippet: 'Adjunto la factura',
         receivedAt: '2026-11-26T10:00:00.000Z',
@@ -118,6 +119,25 @@ describe('createMcpHandlers', () => {
         triage: item.triage
       }
     ])
+  })
+
+  it('get_inbox flags a reply address that is not the sender, and reply_email names where the reply went', async () => {
+    const { handlers, service } = setup()
+    service.inboxItems = () => [{ ...item, email: { ...item.email, replyTo: 'Cobros <cobros@otro.example>' } }]
+    expect(await handlers.get_inbox({})).toEqual([
+      expect.objectContaining({ from: 'Ana <ana@x.com>', replyTo: 'Cobros <cobros@otro.example>', replyToDiffers: true })
+    ])
+    expect(await handlers.reply_email({ key: 'a1:m1', body: 'Hola' })).toEqual({ replied: 'a1:m1', to: 'Cobros <cobros@otro.example>' })
+  })
+
+  it('get_inbox flags a reply list that adds another address to the sender, or that holds no address', async () => {
+    const { handlers, service } = setup()
+    for (const replyTo of ['Ana <ana@x.com>, cobros@otro.example', 'sin direccion']) {
+      service.inboxItems = () => [{ ...item, email: { ...item.email, replyTo } }]
+      expect(await handlers.get_inbox({})).toEqual([expect.objectContaining({ replyTo, replyToDiffers: true })])
+    }
+    service.inboxItems = () => [{ ...item, email: { ...item.email, replyTo: 'Ana P. <ANA@x.com>' } }]
+    expect(await handlers.get_inbox({})).toEqual([expect.not.objectContaining({ replyToDiffers: true })])
   })
 
   it('get_meetings adds the account address', async () => {
@@ -209,7 +229,7 @@ describe('mail actions through MCP', () => {
 
   it('reply_email sends the reply from the account that received it', async () => {
     const { handlers, service } = setup()
-    expect(await handlers.reply_email({ key: 'a1:m1', body: 'Gracias, la reviso hoy.' })).toEqual({ replied: 'a1:m1' })
+    expect(await handlers.reply_email({ key: 'a1:m1', body: 'Gracias, la reviso hoy.' })).toEqual({ replied: 'a1:m1', to: 'ana@x.com' })
     expect(service.sendReply).toHaveBeenCalledWith('a1:m1', 'Gracias, la reviso hoy.')
   })
 
