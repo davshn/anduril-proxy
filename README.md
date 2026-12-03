@@ -78,6 +78,9 @@ Anduril notices the first time it lists their rules or you add a meeting, and sh
 
 Anduril keeps the account, its settings and its mail; signing in with another address is rejected and the old sign-in stays. Mail and reading the calendar keep working with the old permissions while an account waits for its reconnect.
 
+#### Expired sign-in
+When Google or Microsoft stops accepting an account's sign-in (Google answers `invalid_grant` to a sign-in that expired or was revoked), the errors read "La sesión de esta cuenta expiró o se revocó. Pulsa Reconectar en Ajustes." (*this account's sign-in expired or was revoked; click Reconectar in Ajustes*). The account shows "La sesión de esta cuenta expiró. Reconéctala para volver a recibir su correo y su calendario." with the same **Reconectar** button. After the sign-in, Anduril reads that account's mail and calendar again at once, and the errors go away.
+
 #### Local rules
 Rules made with earlier versions were local: Anduril ran them on new mail before Claude saw it, only while it was open. They are stored in `%APPDATA%\anduril-proxy\rules.json` and show under **Reglas locales** (local rules), where they keep running as before until you move them:
 
@@ -204,7 +207,7 @@ Keep that file private. Anduril asks for these permissions:
 
 Data access: while the consent screen is in "Testing" mode, you do not need to change anything for the new `gmail.settings.basic` and `calendar.events` scopes. You can optionally add them under **Google Auth Platform → Data access → Add or remove scopes**, so the consent screen lists them with the other Gmail scopes.
 
-One OAuth client serves every Google account you add. While the consent screen is in "Testing" mode, add each account as a test user. Google expires the sign-in after 7 days, so you then need to remove the account under **Cuentas** (accounts) and add it again. Setting the publishing status to **In production** removes that limit. Because Gmail scopes are restricted, Google then shows an "unverified app" warning at sign-in, which you can accept for your own account.
+One OAuth client serves every Google account you add. While the consent screen is in "Testing" mode, add each account as a test user. Google expires the sign-in after 7 days, so you then need to click **Reconectar** on the account (see [Expired sign-in](#expired-sign-in)). Setting the publishing status to **In production** removes that limit. Because Gmail scopes are restricted, Google then shows an "unverified app" warning at sign-in, which you can accept for your own account.
 
 ### 2. Register a Microsoft app (one time, for Microsoft accounts)
 Anduril signs in to Outlook.com, Hotmail and Microsoft 365 accounts with your own app registration.

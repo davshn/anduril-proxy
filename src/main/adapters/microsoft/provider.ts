@@ -8,7 +8,14 @@ import {
   type ICachePlugin,
   type InteractiveRequest
 } from '@azure/msal-node'
-import { MEETING_RECONNECT, ReconnectRequiredError, type AccountConnection, type AddedAccount, type ProviderAuth } from '../../app/ports'
+import {
+  MEETING_RECONNECT,
+  ReconnectRequiredError,
+  SignInExpiredError,
+  type AccountConnection,
+  type AddedAccount,
+  type ProviderAuth
+} from '../../app/ports'
 import type { SecretName, SecureStore } from '../secureStore'
 import { GraphClient, type AccessTokenSource } from './graphClient'
 import { OutlookCalendar } from './outlookCalendar'
@@ -366,7 +373,7 @@ export class MicrosoftProvider implements ProviderAuth {
       const result = await app.acquireTokenSilent({ account, scopes })
       return result.accessToken
     } catch (error) {
-      if (error instanceof InteractionRequiredAuthError) throw onConsent ? onConsent() : new Error(SIGN_IN_AGAIN)
+      if (error instanceof InteractionRequiredAuthError) throw onConsent ? onConsent() : new SignInExpiredError()
       throw new Error(`No se pudo renovar la sesión de Microsoft: ${errorText(error)}`)
     }
   }

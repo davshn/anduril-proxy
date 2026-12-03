@@ -25,7 +25,7 @@ import type { ParsedEmail } from '../domain/email'
 import type { RulesRepository } from '../adapters/rulesStore'
 import { dueReminders } from '../domain/reminders'
 import { ClaudeTriage, describeClaudeError } from '../adapters/claude'
-import { ReconnectRequiredError, type AccountConnection, type MailProvider, type ProviderAuth } from './ports'
+import { ReconnectRequiredError, SignInExpiredError, type AccountConnection, type MailProvider, type ProviderAuth } from './ports'
 import type { AccountRegistry, SecretStore } from './accounts'
 
 const INBOX_POLL_MS = 60_000
@@ -186,6 +186,8 @@ export class AndurilService {
   private readonly reconnectNeeded = new Set<string>()
   /** Accounts whose calendar lacks the write permission; reported in status() like the rules. */
   private readonly meetingReconnectNeeded = new Set<string>()
+  /** Accounts whose stored sign-in the provider rejects; every feature waits for a reconnect. */
+  private readonly signInExpired = new Set<string>()
   /** One reconnect sign-in per account; a second click joins it. */
   private readonly reconnecting = new Map<string, Promise<void>>()
 
@@ -248,7 +250,10 @@ export class AndurilService {
       damaged = message(error)
     }
     const status: AppStatus = {
-      accounts: accounts.map((a) => (this.needsReconnect(a.id) ? { ...a, needsReconnect: true } : a)),
+      accounts: accounts.map((a) => {
+        if (!this.needsReconnect(a.id)) return a
+        return this.signInExpired.has(a.id) ? { ...a, needsReconnect: true, signInExpired: true } : { ...a, needsReconnect: true }
+      }),
       hasGoogleClient: this.providers.google.isConfigured(),
       hasMicrosoftClient: this.providers.microsoft.isConfigured(),
       hasAnthropicKey: this.anthropicKey() !== null
@@ -297,7 +302,7 @@ export class AndurilService {
         accountId,
         rules: state?.rules ?? [],
         loaded: state !== undefined,
-        needsReconnect: this.reconnectNeeded.has(accountId),
+        needsReconnect: this.reconnectNeeded.has(accountId) || this.signInExpired.has(accountId),
         ...(state?.error ? { error: state.error } : {})
       }
     })
@@ -320,11 +325,15 @@ export class AndurilService {
       if (!this.isLive(connected)) return
       this.serverRuleLists.set(id, { rules })
       this.setReconnectNeeded(id, false)
+      this.setSignInExpired(id, false)
     } catch (error) {
       if (!this.isLive(connected)) return
       if (error instanceof ReconnectRequiredError) {
         this.serverRuleLists.set(id, { rules: [] })
         this.setReconnectNeeded(id, true)
+      } else if (error instanceof SignInExpiredError) {
+        this.serverRuleLists.set(id, { rules: [] })
+        this.setSignInExpired(id, true)
       } else {
         this.serverRuleLists.set(id, { rules: this.serverRuleLists.get(id)?.rules ?? [], error: message(error) })
       }
@@ -425,8 +434,14 @@ export class AndurilService {
     }
     this.setReconnectNeeded(accountId, false)
     this.meetingReconnectNeeded.delete(accountId)
+    this.signInExpired.delete(accountId)
     this.emitStatus()
     await this.loadServerRules(accountId)
+    // Read the account again now, so errors left by the old sign-in go away without waiting a poll.
+    const live = this.connections.get(accountId)
+    if (!live) return
+    await Promise.all([this.pollAccountInbox(live), this.pollAccountCalendar(live)])
+    this.publishMeetings()
   }
 
   private isRegistered(accountId: string): boolean {
@@ -442,6 +457,7 @@ export class AndurilService {
         this.setReconnectNeeded(connected.account.id, true)
         this.emitServerRules()
       }
+      this.noteSignInError(connected, error)
       throw error
     }
   }
@@ -478,7 +494,20 @@ export class AndurilService {
   }
 
   private needsReconnect(accountId: string): boolean {
-    return this.reconnectNeeded.has(accountId) || this.meetingReconnectNeeded.has(accountId)
+    return this.reconnectNeeded.has(accountId) || this.meetingReconnectNeeded.has(accountId) || this.signInExpired.has(accountId)
+  }
+
+  private setSignInExpired(accountId: string, expired: boolean): void {
+    if (this.signInExpired.has(accountId) === expired) return
+    if (expired) this.signInExpired.add(accountId)
+    else this.signInExpired.delete(accountId)
+    this.emitStatus()
+    this.emitServerRules()
+  }
+
+  /** Flags the account when `error` says its sign-in expired; any other error changes nothing. */
+  private noteSignInError(connected: Connected, error: unknown): void {
+    if (error instanceof SignInExpiredError && this.isLive(connected)) this.setSignInExpired(connected.account.id, true)
   }
 
   private setReconnectNeeded(accountId: string, needed: boolean): void {
@@ -725,6 +754,7 @@ export class AndurilService {
     this.serverRuleLists.delete(accountId)
     this.reconnectNeeded.delete(accountId)
     this.meetingReconnectNeeded.delete(accountId)
+    this.signInExpired.delete(accountId)
     this.mergeMeetings()
     for (const source of [...this.errors.keys()]) if (source.startsWith(`${accountId}:`)) this.errors.delete(source)
   }
@@ -817,6 +847,7 @@ export class AndurilService {
         if (!this.isLive(connected)) return
         // Forget the token so the next check that works lists the inbox.
         this.changeTokens.delete(account.id)
+        this.noteSignInError(connected, error)
         this.setError(`${account.id}:mail`, `${account.email}: ${message(error)}`)
         return
       }
@@ -858,6 +889,7 @@ export class AndurilService {
       const listedAt = Date.now()
       const ids = await connection.mail.listUnread(account.settings)
       if (!this.isLive(connected)) return
+      this.setSignInExpired(account.id, false)
       // Mail received before the account's first load was there before Anduril; only later mail is news.
       // The list holds a limited window, so this is judged by when an email arrived, not by
       // whether it was listed before.
@@ -920,9 +952,11 @@ export class AndurilService {
       if (unreadable > 0) {
         this.setError(source, `${account.email}: no se pudieron leer ${unreadable} correo(s); se reintentará en la próxima revisión.`)
       } else if (tokenError !== null) {
+        this.noteSignInError(connected, tokenError)
         this.setError(source, `${account.email}: ${message(tokenError)}`)
       } else this.clearError(source)
     } catch (error) {
+      this.noteSignInError(connected, error)
       if (this.isLive(connected)) this.setError(source, `${account.email}: ${message(error)}`)
     } finally {
       this.inboxBusy.delete(connected)
@@ -978,9 +1012,11 @@ export class AndurilService {
       const meetings = await connected.connection.calendar.upcoming()
       if (!this.isLive(connected)) return
       this.meetingsByAccount.set(connected.account.id, meetings)
+      this.setSignInExpired(connected.account.id, false)
       this.clearError(source)
     } catch (error) {
       // Keep the last known meetings of this account so its reminders still fire.
+      this.noteSignInError(connected, error)
       if (this.isLive(connected)) this.setError(source, `${connected.account.email} (calendario): ${message(error)}`)
     }
   }

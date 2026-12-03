@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AndurilService, type AndurilEvents } from '../src/main/app/andurilService'
 import { AccountRegistry, type SecretStore } from '../src/main/app/accounts'
 import { parseMessage, type ParsedEmail } from '../src/main/domain/email'
-import { ReconnectRequiredError, type AccountConnection, type AddedAccount, type ProviderAuth } from '../src/main/app/ports'
+import {
+  ReconnectRequiredError,
+  SIGN_IN_EXPIRED,
+  SignInExpiredError,
+  type AccountConnection,
+  type AddedAccount,
+  type ProviderAuth
+} from '../src/main/app/ports'
 import type { SecretName } from '../src/main/adapters/secureStore'
 import type {
   Account,
@@ -65,6 +72,7 @@ function makeMailbox() {
     createEventError: null as Error | null,
     /** How many times calendar.upcoming() ran. */
     calendarReads: 0,
+    calendarError: null as Error | null,
     listError: null as Error | null,
     /** Ids whose getMessage() fails. */
     badIds: new Set<string>(),
@@ -178,6 +186,7 @@ class FakeProvider implements ProviderAuth {
       calendar: {
         upcoming: async () => {
           box.calendarReads++
+          if (box.calendarError) throw box.calendarError
           return box.meetings
         },
         createEvent: async (input) => {
@@ -1576,5 +1585,87 @@ describe('AndurilService new meetings', () => {
     box.createEventError = null
     await service.reconnectAccount('g1')
     expect(service.status().accounts[0]?.needsReconnect).toBeUndefined()
+  })
+})
+
+describe('AndurilService expired sign-in', () => {
+  function expire(box: Mailbox): void {
+    box.tokenError = new SignInExpiredError()
+    box.listError = new SignInExpiredError()
+    box.calendarError = new SignInExpiredError()
+    box.rulesError = new SignInExpiredError()
+  }
+
+  function recover(box: Mailbox): void {
+    box.tokenError = null
+    box.listError = null
+    box.calendarError = null
+    box.rulesError = null
+  }
+
+  it('flags only the account whose sign-in expired for a reconnect and says where to reconnect', async () => {
+    const { service, google } = await makeService({ accounts: [ANA, BETO] })
+    expire(google.box('g1'))
+
+    await service.refresh()
+    await service.loadServerRules()
+
+    expect(service.status().accounts.map((a) => [a.id, a.needsReconnect ?? false, a.signInExpired ?? false])).toEqual([
+      ['g1', true, true],
+      ['g2', false, false]
+    ])
+    expect(service.status().lastError?.split('\n').sort()).toEqual([
+      `ana@gmail.com (calendario): ${SIGN_IN_EXPIRED}`,
+      `ana@gmail.com: ${SIGN_IN_EXPIRED}`
+    ])
+    expect(service.serverRules()).toMatchObject([
+      { accountId: 'g1', needsReconnect: true, rules: [] },
+      { accountId: 'g2', needsReconnect: false }
+    ])
+    expect(service.serverRules()[0]?.error).toBeUndefined()
+  })
+
+  it('reconnecting clears the flag and the account errors at once', async () => {
+    const { service, google } = await makeService()
+    const box = google.box('g1')
+    box.ids = ['m1']
+    fake.triage.mockResolvedValue(TRIAGE)
+    expire(box)
+    await service.refresh()
+    google.reconnect.mockImplementation(async () => {
+      recover(box)
+      return undefined
+    })
+
+    await service.reconnectAccount('g1')
+
+    expect(service.status().accounts[0]?.needsReconnect).toBeUndefined()
+    expect(service.status().accounts[0]?.signInExpired).toBeUndefined()
+    expect(service.status().lastError).toBeUndefined()
+    expect(service.inboxItems().map((i) => i.key)).toEqual(['g1:m1'])
+  })
+
+  it('clears the flag when the account works again without a reconnect', async () => {
+    const { service, google } = await makeService()
+    const box = google.box('g1')
+    expire(box)
+    await service.refresh()
+    recover(box)
+
+    await service.refresh()
+
+    expect(service.status().accounts[0]?.signInExpired).toBeUndefined()
+    expect(service.status().accounts[0]?.needsReconnect).toBeUndefined()
+    expect(service.status().lastError).toBeUndefined()
+  })
+
+  it('keeps an ordinary failure as a plain error without asking for a reconnect', async () => {
+    const { service, google } = await makeService()
+    google.box('g1').listError = new Error('Backend Error')
+
+    await service.refresh()
+
+    expect(service.status().accounts[0]?.needsReconnect).toBeUndefined()
+    expect(service.status().lastError).toBe('ana@gmail.com: Backend Error')
   })
 })

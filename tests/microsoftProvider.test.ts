@@ -811,6 +811,15 @@ describe('Outlook inbox rules through Microsoft Graph', () => {
       expect.objectContaining({ scopes: expect.arrayContaining(['MailboxSettings.ReadWrite']) })
     )
   })
+
+  it('reports an expired mail session as an expired sign-in', async () => {
+    const { SignInExpiredError } = await import('../src/main/app/ports')
+    msal.acquireTokenSilent.mockImplementationOnce(async () => {
+      throw new msal.InteractionRequiredAuthError('invalid_grant')
+    })
+
+    await expect(connect().mail.changeToken()).rejects.toBeInstanceOf(SignInExpiredError)
+  })
 })
 
 describe('MicrosoftProvider reconnect', () => {
