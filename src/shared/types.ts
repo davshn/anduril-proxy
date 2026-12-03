@@ -30,9 +30,14 @@ export interface Account {
   /**
    * Runtime status, never stored: the account was connected before Anduril asked for the rule
    * or calendar write permissions, so it must sign in again ("Reconectar") before its rules
-   * can be managed or meetings added to its calendar.
+   * can be managed or meetings added to its calendar. Also set with `signInExpired`.
    */
   needsReconnect?: boolean
+  /**
+   * Runtime status, never stored: the provider rejects the account's stored sign-in (expired or
+   * revoked), so mail, calendar and rules all wait for "Reconectar".
+   */
+  signInExpired?: boolean
 }
 
 /** A Gmail user label or an Outlook mail folder. `name` shows nesting as `Parent/Child`. */

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { OAuth2Client } from 'google-auth-library'
 import { AccountRegistry, LEGACY_GOOGLE_ACCOUNT_ID, migrateLegacyGoogleTokens, type SecretStore } from '../src/main/app/accounts'
 import type { SecretName } from '../src/main/adapters/secureStore'
+import { SIGN_IN_EXPIRED, SignInExpiredError } from '../src/main/app/ports'
 
 vi.mock('electron', () => ({ shell: { openExternal: vi.fn() } }))
 
@@ -331,5 +332,32 @@ describe('GoogleProvider', () => {
     await provider.reconnect('a1', 'ana@gmail.com')
 
     expect(JSON.parse(store.data.get('google-tokens.a1') ?? '{}')).toEqual(tokens)
+  })
+
+  it('reports an expired or revoked grant from mail, calendar and rules as an expired sign-in', async () => {
+    const store = memoryStore({
+      'google-client': CLIENT,
+      'google-tokens.a1': JSON.stringify({ refresh_token: 'r1', scope: 'https://www.googleapis.com/auth/gmail.settings.basic' })
+    })
+    const { provider, clients } = makeProvider(store)
+    const connection = provider.connect('a1')
+    const expired = Object.assign(new Error('invalid_grant'), {
+      response: { status: 400, data: { error: 'invalid_grant', error_description: 'Token has been expired or revoked.' } }
+    })
+    vi.spyOn(clients[0] as OAuth2Client, 'request').mockRejectedValue(expired)
+
+    await expect(connection?.mail.changeToken()).rejects.toThrow(SignInExpiredError)
+    await expect(connection?.calendar.upcoming()).rejects.toThrow(SignInExpiredError)
+    await expect(connection?.rules.list()).rejects.toThrow(SIGN_IN_EXPIRED)
+  })
+
+  it('passes any other Google failure on unchanged', async () => {
+    const store = memoryStore({ 'google-client': CLIENT, 'google-tokens.a1': JSON.stringify({ refresh_token: 'r1' }) })
+    const { provider, clients } = makeProvider(store)
+    const connection = provider.connect('a1')
+    const failure = Object.assign(new Error('Backend Error'), { response: { status: 500, data: { error: 'backendError' } } })
+    vi.spyOn(clients[0] as OAuth2Client, 'request').mockRejectedValue(failure)
+
+    await expect(connection?.mail.changeToken()).rejects.toBe(failure)
   })
 })

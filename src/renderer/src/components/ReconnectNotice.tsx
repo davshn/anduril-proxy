@@ -5,7 +5,10 @@ interface ReconnectNoticeProps {
   account: Account
 }
 
-/** Shown for an account connected before Anduril asked for the rule and calendar write permissions. */
+/**
+ * Shown for an account whose sign-in expired, or that was connected before Anduril asked for the
+ * rule and calendar write permissions.
+ */
 export function ReconnectNotice({ account }: ReconnectNoticeProps): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -20,7 +23,11 @@ export function ReconnectNotice({ account }: ReconnectNoticeProps): React.JSX.El
 
   return (
     <div className="reconnect" role="status">
-      <p className="reconnect__text">Reconecta esta cuenta para administrar sus reglas y agregar reuniones.</p>
+      <p className="reconnect__text">
+        {account.signInExpired
+          ? 'La sesión de esta cuenta expiró. Reconéctala para volver a recibir su correo y su calendario.'
+          : 'Reconecta esta cuenta para administrar sus reglas y agregar reuniones.'}
+      </p>
       <button
         type="button"
         className="btn btn--primary"

@@ -7,6 +7,7 @@ import { GMAIL_SETTINGS_SCOPE, GOOGLE_SCOPES, parseClientFile, signInWithBrowser
 import { GmailService, fetchProfileEmail } from '../gmail'
 import { CalendarService } from '../calendar'
 import { GmailRules } from './gmailRules'
+import { reportExpiredGrant } from './expiredGrant'
 
 /** Seams for tests; production uses the defaults. */
 export interface GoogleProviderOptions {
@@ -163,9 +164,9 @@ export class GoogleProvider implements ProviderAuth {
     const client = this.authorizedClient(accountId)
     if (!client) return null
     return {
-      mail: new GmailService(client, accountId),
-      calendar: new CalendarService(client, accountId),
-      rules: new GmailRules(client, accountId)
+      mail: reportExpiredGrant(new GmailService(client, accountId)),
+      calendar: reportExpiredGrant(new CalendarService(client, accountId)),
+      rules: reportExpiredGrant(new GmailRules(client, accountId))
     }
   }
 

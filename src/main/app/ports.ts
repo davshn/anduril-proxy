@@ -70,6 +70,21 @@ export class ReconnectRequiredError extends Error {
   }
 }
 
+/** Why an account must sign in again before any of its mail, calendar or rules work. */
+export const SIGN_IN_EXPIRED = 'La sesión de esta cuenta expiró o se revocó. Pulsa Reconectar en Ajustes.'
+
+/**
+ * Thrown when the provider no longer accepts the account's stored sign-in: Google answers
+ * `invalid_grant` to a refresh token that expired or was revoked, Microsoft asks for an
+ * interactive sign-in. Mail, calendar and rules all fail until the user reconnects.
+ */
+export class SignInExpiredError extends Error {
+  constructor() {
+    super(SIGN_IN_EXPIRED)
+    this.name = 'SignInExpiredError'
+  }
+}
+
 /**
  * Rules stored in the account itself (Gmail filters, Outlook inbox rules), so they keep working
  * with the PC off. Gmail filters cannot be updated: editing is remove, then create.
