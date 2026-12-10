@@ -66,6 +66,7 @@ Rules live in your accounts: each rule is a Gmail filter or an Outlook inbox rul
 More about server rules:
 
 - Creating a rule also applies it once to that account's emails already in the list, and **Actividad reciente** (recent activity) logs each of those actions. After that, Gmail or Outlook applies it to new mail.
+- Anduril also runs the enabled rules it manages on every email it lists, after the local rules, and when it loads the rules at startup or after you reconnect. So mail the account left in the inbox, such as mail that arrived before the rule, is archived, deleted or moved without waiting for you, and logged in **Actividad reciente**. Read-only rules never run in Anduril.
 - **Editar** (edit) deletes the rule and creates it again, because Gmail filters cannot be updated.
 - Gmail filters have no name, so Anduril names them after their conditions.
 - Filters or rules you made outside Anduril with other conditions or actions show as read-only. You can still delete them.

@@ -20,7 +20,14 @@ import type {
   ServerRule,
   ServerRuleInput
 } from '@shared/types'
-import { findMatchingRule, normalizeFolderName, normalizeRule, normalizeServerRule, serverActionForLocal } from '@shared/rules'
+import {
+  findMatchingRule,
+  localRuleFromServer,
+  normalizeFolderName,
+  normalizeRule,
+  normalizeServerRule,
+  serverActionForLocal
+} from '@shared/rules'
 import type { ParsedEmail } from '../domain/email'
 import type { RulesRepository } from '../adapters/rulesStore'
 import { dueReminders } from '../domain/reminders'
@@ -316,6 +323,8 @@ export class AndurilService {
     const targets = [...this.connections.values()].filter((c) => accountId === undefined || c.account.id === accountId)
     await Promise.all(targets.map((c) => this.loadAccountRules(c)))
     this.emitServerRules()
+    // The account applies its rules only to mail that arrives later; run them on the listed mail now.
+    await this.applyRulesToInbox(accountId)
   }
 
   private async loadAccountRules(connected: Connected): Promise<void> {
@@ -474,14 +483,7 @@ export class AndurilService {
    */
   private async applyServerRuleOnce(connected: Connected, rule: NewServerRule): Promise<void> {
     const accountId = connected.account.id
-    const local: Rule = {
-      id: 'server-rule',
-      name: rule.name,
-      enabled: true,
-      conditions: rule.conditions,
-      action: rule.action === 'move' ? 'save' : rule.action,
-      ...(rule.action === 'move' && rule.folderId ? { folder: { accountId, id: rule.folderId, name: rule.folderName ?? '' } } : {})
-    }
+    const local = localRuleFromServer(rule, accountId, 'server-rule')
     let changed = false
     for (const tracked of [...this.inbox.values()]) {
       if (tracked.accountId !== accountId || !this.isLive(connected)) continue
@@ -807,12 +809,26 @@ export class AndurilService {
     return handled
   }
 
-  private async applyRulesToInbox(): Promise<void> {
+  /**
+   * The rules Anduril runs on an account's mail: the local rules first, then the account's own
+   * rules it can map and that are on, so it acts on listed mail the account left in the inbox.
+   */
+  private rulesFor(accountId: string): Rule[] {
+    const server = (this.serverRuleLists.get(accountId)?.rules ?? [])
+      .filter((r) => r.managedByAnduril && r.enabled !== false)
+      .map((r) => localRuleFromServer(r, accountId, r.id))
+    return [...this.ruleList, ...server]
+  }
+
+  /** Runs the rules on the listed emails of every account, or only of `accountId`. */
+  private async applyRulesToInbox(accountId?: string): Promise<void> {
     let changed = false
     for (const tracked of [...this.inbox.values()]) {
+      if (accountId !== undefined && tracked.accountId !== accountId) continue
       const connected = this.connections.get(tracked.accountId)
-      if (!connected) continue
-      if (await this.applyRules(connected.connection.mail, tracked.parsed)) {
+      // Skip an email another action or rule took off the list meanwhile.
+      if (!connected || this.inbox.get(tracked.key) !== tracked) continue
+      if (await this.applyRules(connected.connection.mail, tracked.parsed, this.rulesFor(tracked.accountId))) {
         this.inbox.delete(tracked.key)
         changed = true
       }
@@ -914,7 +930,7 @@ export class AndurilService {
           const parsed = await connection.mail.getMessage(id)
           if (!this.isLive(connected)) return
           // Rules run before triage, so handled emails never reach Claude.
-          if (await this.applyRules(connection.mail, parsed)) continue
+          if (await this.applyRules(connection.mail, parsed, this.rulesFor(account.id))) continue
           if (!this.isLive(connected)) return
           const tracked: Tracked = {
             key,

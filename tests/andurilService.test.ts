@@ -1669,3 +1669,127 @@ describe('AndurilService expired sign-in', () => {
     expect(service.status().lastError).toBe('ana@gmail.com: Backend Error')
   })
 })
+
+describe('AndurilService server rules on the inbox', () => {
+  const rule = (over: Partial<ServerRule> & Pick<ServerRule, 'id' | 'conditions' | 'action'>): ServerRule => ({
+    accountId: 'g1',
+    name: over.id,
+    managedByAnduril: true,
+    ...over
+  })
+
+  it('applies the archive, delete and move rules of an account to its new mail instead of listing it', async () => {
+    const { service, google } = await makeService()
+    const box = google.box('g1')
+    box.serverRules = [
+      rule({ id: 'a', conditions: { from: 'news.example', subject: '', body: '' }, action: 'archive' }),
+      rule({ id: 'd', conditions: { from: 'spam.example', subject: '', body: '' }, action: 'delete' }),
+      rule({
+        id: 'm',
+        conditions: { from: 'bank.example', subject: '', body: '' },
+        action: 'move',
+        folderId: 'Label_1',
+        folderName: 'Recibos'
+      })
+    ]
+    await service.loadServerRules()
+    box.ids = ['n', 's', 'b', 'keep']
+    box.senders.n = 'news@news.example'
+    box.senders.s = 'x@spam.example'
+    box.senders.b = 'alerts@bank.example'
+    fake.triage.mockResolvedValue(TRIAGE)
+
+    await service.refresh()
+
+    expect(box.archive).toHaveBeenCalledWith('n')
+    expect(box.trash).toHaveBeenCalledWith('s')
+    expect(box.moveToFolder).toHaveBeenCalledWith('b', 'Label_1')
+    expect(service.inboxItems().map((i) => i.email.id)).toEqual(['keep'])
+    expect(fake.triage).toHaveBeenCalledTimes(1)
+    expect(
+      service
+        .ruleActivity()
+        .map((a) => [a.ruleName, a.action, a.folderName])
+        .sort()
+    ).toEqual([
+      ['a', 'archive', undefined],
+      ['d', 'delete', undefined],
+      ['m', 'save', 'Recibos']
+    ])
+  })
+
+  it('leaves alone the mail of read-only and turned-off rules', async () => {
+    const { service, google } = await makeService()
+    const box = google.box('g1')
+    box.serverRules = [
+      rule({ id: 'foreign', conditions: { from: 'a.example', subject: '', body: '' }, action: 'archive', managedByAnduril: false }),
+      rule({ id: 'off', conditions: { from: 'b.example', subject: '', body: '' }, action: 'delete', enabled: false })
+    ]
+    await service.loadServerRules()
+    box.ids = ['a', 'b']
+    box.senders.a = 'x@a.example'
+    box.senders.b = 'x@b.example'
+    fake.triage.mockResolvedValue(TRIAGE)
+
+    await service.refresh()
+
+    expect(box.archive).not.toHaveBeenCalled()
+    expect(box.trash).not.toHaveBeenCalled()
+    expect(
+      service
+        .inboxItems()
+        .map((i) => i.email.id)
+        .sort()
+    ).toEqual(['a', 'b'])
+    expect(service.ruleActivity()).toEqual([])
+  })
+
+  it('runs a local rule before a server rule that also matches', async () => {
+    const { service, google } = await makeService({ repo: makeRepo([promoRule]) })
+    const box = google.box('g1')
+    box.serverRules = [rule({ id: 'a', conditions: { from: 'shop.example', subject: '', body: '' }, action: 'archive' })]
+    await service.loadServerRules()
+    box.ids = ['promo']
+    box.senders.promo = 'promo@shop.example'
+
+    await service.refresh()
+
+    expect(box.trash).toHaveBeenCalledWith('promo')
+    expect(box.archive).not.toHaveBeenCalled()
+    expect(service.ruleActivity().map((a) => a.ruleName)).toEqual(['Promos'])
+  })
+
+  it('applies an account rule only to the mail of that account', async () => {
+    const { service, google } = await makeService({ accounts: [ANA, BETO] })
+    google.box('g1').serverRules = [rule({ id: 'a', conditions: { from: 'news.example', subject: '', body: '' }, action: 'archive' })]
+    await service.loadServerRules()
+    google.box('g1').ids = ['n1']
+    google.box('g1').senders.n1 = 'news@news.example'
+    google.box('g2').ids = ['n2']
+    google.box('g2').senders.n2 = 'news@news.example'
+    fake.triage.mockResolvedValue(TRIAGE)
+
+    await service.refresh()
+
+    expect(google.box('g1').archive).toHaveBeenCalledWith('n1')
+    expect(google.box('g2').archive).not.toHaveBeenCalled()
+    expect(service.inboxItems().map((i) => i.key)).toEqual(['g2:n2'])
+  })
+
+  it('applies the rules it loads to the mail already listed', async () => {
+    const { service, google } = await makeService()
+    const box = google.box('g1')
+    box.ids = ['n', 'keep']
+    box.senders.n = 'news@news.example'
+    fake.triage.mockResolvedValue(TRIAGE)
+    await service.refresh()
+    expect(service.inboxItems()).toHaveLength(2)
+    box.serverRules = [rule({ id: 'a', conditions: { from: 'news.example', subject: '', body: '' }, action: 'archive' })]
+
+    await service.loadServerRules()
+
+    expect(box.archive).toHaveBeenCalledTimes(1)
+    expect(box.archive).toHaveBeenCalledWith('n')
+    expect(service.inboxItems().map((i) => i.email.id)).toEqual(['keep'])
+  })
+})
