@@ -105,6 +105,21 @@ export function serverActionForLocal(action: RuleAction): ServerRuleAction {
 }
 
 /**
+ * A server rule of `accountId` as a local rule, so Anduril can run it on the mail it lists:
+ * a move becomes a save to the rule's folder.
+ */
+export function localRuleFromServer(rule: NewServerRule, accountId: string, id: string): Rule {
+  return {
+    id,
+    name: rule.name,
+    enabled: true,
+    conditions: rule.conditions,
+    action: rule.action === 'move' ? 'save' : rule.action,
+    ...(rule.action === 'move' && rule.folderId ? { folder: { accountId, id: rule.folderId, name: rule.folderName ?? '' } } : {})
+  }
+}
+
+/**
  * Trims the input and rejects a rule with no conditions, which would match every email.
  * A save rule needs a folder, unless `keepLegacySave` keeps an old save rule that never had
  * one (it archives); any other action drops the folder.
