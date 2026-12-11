@@ -1,0 +1,239 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import type { Meeting, NodStatus, PendingTask, PendingTaskInput, TaskStatus } from '@shared/types'
+import {
+  MAIL_FILE,
+  MEETINGS_FILE,
+  REQUESTS_FILE,
+  TASKS_FILE,
+  parseMeetings,
+  parseRequests,
+  renderTasks,
+  type TaskRequest
+} from '../domain/nodVault'
+
+/** Runs `git <args>` in `cwd` and returns its output; throws with git's message when it fails. */
+export type GitRunner = (args: string[], cwd: string) => Promise<string>
+
+export interface NodConfig {
+  repoUrl: string
+}
+
+export interface NodConfigRepository {
+  load(): NodConfig | null
+  save(config: NodConfig | null): void
+}
+
+/** The ids of the requests already applied, so each one changes the tasks only once. */
+export interface NodStateRepository {
+  load(): string[]
+  save(applied: string[]): void
+}
+
+export interface NodTasks {
+  list(): PendingTask[]
+  save(input: PendingTaskInput): PendingTask[]
+  setStatus(id: string, status: TaskStatus): PendingTask[]
+}
+
+export interface NodSyncDeps {
+  git: GitRunner
+  /** Anduril's own clone of the vault. It is rebuilt from the remote, so it may be deleted. */
+  dir: string
+  config: NodConfigRepository
+  state: NodStateRepository
+  tasks: NodTasks
+  meetingsChanged(meetings: Meeting[]): void
+  tasksChanged(tasks: PendingTask[]): void
+  changed(status: NodStatus): void
+  intervalMs?: number
+  now?: () => Date
+}
+
+export const NOD_POLL_MS = 2 * 60_000
+/** Nod rewrites the summary daily; past this it is not a summary any more. */
+const MAX_SUMMARY = 200_000
+/** Enough for years of requests; the oldest ids go first. */
+const MAX_APPLIED = 5000
+const COMMIT_IDENTITY = ['-c', 'user.name=Anduril', '-c', 'user.email=anduril@localhost']
+
+const REPO_URL = /^(https:\/\/[^\s]+|git@[\w.-]+:[\w./~-]+)$/
+
+export function checkRepoUrl(url: string): string {
+  const trimmed = url.trim()
+  if (!REPO_URL.test(trimmed)) throw new Error('Escribe la dirección del repositorio, como https://github.com/usuario/anduril-notes.git.')
+  return trimmed
+}
+
+const message = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+const sameText = (a: string, b: string): boolean => a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n')
+
+/**
+ * Keeps Anduril's clone of the vault in step with GitHub: reads what Nod wrote (the mail summary,
+ * the meetings, the task requests) and writes the tasks back for Nod to read.
+ */
+export class NodSync {
+  private current: NodStatus
+  private running: Promise<NodStatus> | null = null
+  private again: Promise<NodStatus> | null = null
+  private timer: NodeJS.Timeout | null = null
+
+  constructor(private readonly deps: NodSyncDeps) {
+    this.current = { repoUrl: deps.config.load()?.repoUrl ?? null }
+  }
+
+  status(): NodStatus {
+    return this.current
+  }
+
+  start(): void {
+    if (this.timer) return
+    void this.refresh()
+    this.timer = setInterval(() => void this.refresh(), this.deps.intervalMs ?? NOD_POLL_MS)
+  }
+
+  stop(): void {
+    if (this.timer) clearInterval(this.timer)
+    this.timer = null
+  }
+
+  /** Sets the vault's remote, or turns the vault off with null, then syncs. */
+  async setRepo(url: string | null): Promise<NodStatus> {
+    const repoUrl = url === null ? null : checkRepoUrl(url)
+    // Wait for a running sync: it may be writing into the clone this removes.
+    await this.running
+    if (repoUrl !== this.deps.config.load()?.repoUrl) {
+      rmSync(this.deps.dir, { recursive: true, force: true })
+      this.deps.config.save(repoUrl === null ? null : { repoUrl })
+    }
+    return await this.refresh()
+  }
+
+  /** Syncs now. A call during a sync runs one more after it, so a task edited meanwhile is pushed. */
+  refresh(): Promise<NodStatus> {
+    if (this.running) {
+      this.again ??= this.running.then(() => {
+        this.again = null
+        return this.refresh()
+      })
+      return this.again
+    }
+    this.running = this.sync().finally(() => {
+      this.running = null
+    })
+    return this.running
+  }
+
+  private async sync(): Promise<NodStatus> {
+    const config = this.deps.config.load()
+    if (!config) {
+      if (this.current.repoUrl !== null || this.current.summary) this.deps.meetingsChanged([])
+      return this.publish({ repoUrl: null })
+    }
+    const { git, dir } = this.deps
+    const problems: string[] = []
+    try {
+      if (!existsSync(join(dir, '.git'))) {
+        mkdirSync(dirname(dir), { recursive: true })
+        await git(['clone', '--', config.repoUrl, dir], dirname(dir))
+      }
+    } catch (error) {
+      return this.publish({ ...this.current, repoUrl: config.repoUrl, error: `No se pudo clonar el vault: ${message(error)}` })
+    }
+    try {
+      await git(['pull', '--rebase'], dir)
+    } catch (error) {
+      await git(['rebase', '--abort'], dir).catch(() => undefined)
+      problems.push(`No se pudo traer el vault: ${message(error)}`)
+    }
+
+    const summaryText = this.read(MAIL_FILE)
+    const updatedAt = summaryText === null ? '' : (await git(['log', '-1', '--format=%cI', '--', MAIL_FILE], dir).catch(() => '')).trim()
+    const meetingsText = this.read(MEETINGS_FILE)
+    this.deps.meetingsChanged(meetingsText === null ? [] : parseMeetings(meetingsText))
+    try {
+      problems.push(...this.applyRequests(this.read(REQUESTS_FILE) ?? ''))
+    } catch (error) {
+      problems.push(message(error))
+    }
+
+    try {
+      await this.pushTasks()
+    } catch (error) {
+      problems.push(`No se pudieron subir los pendientes: ${message(error)}`)
+    }
+
+    return this.publish({
+      repoUrl: config.repoUrl,
+      lastSync: (this.deps.now?.() ?? new Date()).toISOString(),
+      ...(summaryText !== null ? { summary: { text: summaryText.slice(0, MAX_SUMMARY), ...(updatedAt ? { updatedAt } : {}) } } : {}),
+      ...(problems.length > 0 ? { error: problems.join(' ') } : {})
+    })
+  }
+
+  private read(file: string): string | null {
+    const path = join(this.deps.dir, file)
+    try {
+      return existsSync(path) ? readFileSync(path, 'utf8') : null
+    } catch {
+      return null
+    }
+  }
+
+  /** Applies each request not applied before. A request that fails is not tried again. */
+  private applyRequests(text: string): string[] {
+    const applied = this.deps.state.load()
+    const done = new Set(applied)
+    const fresh = parseRequests(text).filter((request) => !done.has(request.id))
+    if (fresh.length === 0) return []
+    const problems: string[] = []
+    for (const request of fresh) {
+      try {
+        this.apply(request)
+      } catch (error) {
+        problems.push(`Pedido ${request.id}: ${message(error)}`)
+      }
+      applied.push(request.id)
+    }
+    this.deps.state.save(applied.slice(-MAX_APPLIED))
+    this.deps.tasksChanged(this.deps.tasks.list())
+    return problems
+  }
+
+  private apply(request: TaskRequest): void {
+    const { tasks } = this.deps
+    if (request.kind === 'create') tasks.save({ name: request.name, project: request.project, description: request.description })
+    else if (request.kind === 'edit')
+      tasks.save({ id: request.taskId, name: request.name, project: request.project, description: request.description })
+    else tasks.setStatus(request.taskId, request.status)
+  }
+
+  /** Writes `Nod/Pendientes.md` when the tasks changed, commits it, and pushes what is not pushed. */
+  private async pushTasks(): Promise<void> {
+    const { git, dir } = this.deps
+    const text = renderTasks(this.deps.tasks.list())
+    const existing = this.read(TASKS_FILE)
+    if (existing === null || !sameText(existing, text)) {
+      mkdirSync(dirname(join(dir, TASKS_FILE)), { recursive: true })
+      writeFileSync(join(dir, TASKS_FILE), text)
+    }
+    if ((await git(['status', '--porcelain', '--', TASKS_FILE], dir)).trim()) {
+      await git(['add', '--', TASKS_FILE], dir)
+      await git([...COMMIT_IDENTITY, 'commit', '-m', 'Update Pendientes', '--', TASKS_FILE], dir)
+    }
+    if (Number((await git(['rev-list', '--count', '@{u}..HEAD'], dir)).trim()) === 0) return
+    try {
+      await git(['push'], dir)
+    } catch {
+      // GitHub moved on since the pull (notes-sync pushed): take its commits and push once more.
+      await git(['pull', '--rebase'], dir)
+      await git(['push'], dir)
+    }
+  }
+
+  private publish(status: NodStatus): NodStatus {
+    this.current = status
+    this.deps.changed(status)
+    return status
+  }
+}

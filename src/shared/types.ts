@@ -361,6 +361,23 @@ export interface PendingTaskInput {
   project: string
 }
 
+/** Nod's daily mail summary, read from `Nod/Correo.md` in the vault. Plain text, never HTML. */
+export interface NodSummary {
+  text: string
+  /** When Nod last wrote it (ISO 8601), when git knows. */
+  updatedAt?: string
+}
+
+/** The vault Nod writes to, as Anduril last synced it. */
+export interface NodStatus {
+  /** The vault's git remote; null when the vault is not set up. */
+  repoUrl: string | null
+  /** ISO 8601 timestamp of the last sync that reached the files. */
+  lastSync?: string
+  error?: string
+  summary?: NodSummary
+}
+
 /** The shared-lists sign-in after the call, also when it failed. */
 export interface SharedResult extends ActionResult {
   status: SharedStatus
