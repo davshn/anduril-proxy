@@ -163,6 +163,13 @@ describe('NodSync', () => {
     expect(remote.ran('push')).toHaveLength(2)
   })
 
+  it('applies an id once even when Nod wrote it twice in the file', async () => {
+    const { sync, remote, tasks } = setup()
+    remote.remote[REQUESTS_FILE] = '- a1 | nueva | X | p | d\n- a1 | nueva | X | p | d\n- a1 | estado | t-1 | done'
+    await sync.refresh()
+    expect(tasks.list()).toMatchObject([{ id: 't-1', name: 'X', status: 'todo' }])
+  })
+
   it('pushes the tasks the first time even with no requests, so Nod can read them', async () => {
     const { sync, remote } = setup()
     await sync.refresh()

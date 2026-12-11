@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Meeting, NodStatus, PendingTask, PendingTaskInput, TaskStatus } from '@shared/types'
 import {
   MAIL_FILE,
   MEETINGS_FILE,
+  NOD_FOLDER,
   REQUESTS_FILE,
   TASKS_FILE,
   parseMeetings,
@@ -178,10 +179,19 @@ export class NodSync {
     this.deps.meetingsChanged(text === null ? [] : parseMeetings(text))
   }
 
-  private read(file: string): string | null {
+  /** A link in the vault could point outside the clone: its files are only read and written when they are not links. */
+  private plainFile(file: string): string | null {
     const path = join(this.deps.dir, file)
+    for (const part of [join(this.deps.dir, NOD_FOLDER), path]) {
+      if (existsSync(part) && lstatSync(part).isSymbolicLink()) return null
+    }
+    return path
+  }
+
+  private read(file: string): string | null {
     try {
-      return existsSync(path) ? readFileSync(path, 'utf8') : null
+      const path = this.plainFile(file)
+      return path !== null && existsSync(path) ? readFileSync(path, 'utf8') : null
     } catch {
       return null
     }
@@ -191,7 +201,8 @@ export class NodSync {
   private applyRequests(text: string): string[] {
     const applied = this.deps.state.load()
     const done = new Set(applied)
-    const fresh = parseRequests(text).filter((request) => !done.has(request.id))
+    // Also once when Nod wrote the same id twice in the file.
+    const fresh = parseRequests(text).filter((request) => !done.has(request.id) && done.add(request.id))
     if (fresh.length === 0) return []
     const problems: string[] = []
     for (const request of fresh) {
@@ -221,8 +232,10 @@ export class NodSync {
     const text = renderTasks(this.deps.tasks.list())
     const existing = this.read(TASKS_FILE)
     if (existing === null || !sameText(existing, text)) {
-      mkdirSync(dirname(join(dir, TASKS_FILE)), { recursive: true })
-      writeFileSync(join(dir, TASKS_FILE), text)
+      const path = this.plainFile(TASKS_FILE)
+      if (path === null) throw new Error(`${TASKS_FILE} es un enlace a otro lugar; Anduril no escribe ahí.`)
+      mkdirSync(join(dir, NOD_FOLDER), { recursive: true })
+      writeFileSync(path, text)
     }
     if ((await git(['status', '--porcelain', '--', TASKS_FILE], dir)).trim()) {
       await git(['add', '--', TASKS_FILE], dir)
