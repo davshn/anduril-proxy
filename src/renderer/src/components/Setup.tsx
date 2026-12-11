@@ -10,6 +10,7 @@ import {
 } from '@shared/types'
 import { ReconnectNotice } from './ReconnectNotice'
 import { SharedSetup } from './SharedSetup'
+import { NodSetup } from './NodSetup'
 
 interface SetupProps {
   status: AppStatus
@@ -194,6 +195,7 @@ export function Setup({ status }: SetupProps): React.JSX.Element {
           </form>
         </li>
         <SharedSetup />
+        <NodSetup />
       </ol>
       {message && (
         <p className="setup__error" role="alert">

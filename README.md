@@ -120,6 +120,30 @@ Tasks saved before statuses existed keep working: a task marked done becomes **T
 
 Tasks are stored on this computer only, as plain JSON in `%APPDATA%\anduril-proxy\tasks.json`. They are never sent to Claude or to your mail accounts.
 
+### Nod
+[Nod](https://nod.n8n.io/) can feed Anduril through your Obsidian vault, a private GitHub repository. Nod writes the files, Anduril keeps its own clone of the vault and reads them, so nothing is lost while your computer is off. Every file lives in the vault's `Nod/` folder, and each has one writer, so git never has to merge them:
+
+| File | Written by | What it holds |
+| --- | --- | --- |
+| `Nod/Correo.md` | Nod, rewritten every day | The summary of your mail. Anduril shows it as plain text on top of the **Correo** tab, with when Nod wrote it. |
+| `Nod/Reuniones.md` | Nod, rewritten every day | Your meetings, one per line: `- 2026-12-11 10:00-10:30 \| Daily \| https://meet.google.com/abc \| Oficina`, in your local time. The link and the place are optional. |
+| `Nod/Pedidos.md` | Nod | Task changes for Anduril, one per line, each with an id Nod never reuses. |
+| `Nod/Pendientes.md` | Anduril | Your tasks as they are now, one per line: `- <id> \| <status> \| name \| project \| description`. |
+
+The meetings show in **Reuniones** with a **Nod** tag and get the same 15- and 5-minute reminders as an account's. An end at or before the start means the next day, so `23:30-00:30` works. A line Anduril cannot read is skipped, and only `https` links are kept.
+
+`Nod/Pedidos.md` takes three kinds of lines:
+
+- `- 2026-12-11-1 | nueva | name | project | description` adds a task. The project and description may be empty.
+- `- 2026-12-11-2 | editar | <task id> | name | project | description` changes a task's text and keeps its status.
+- `- 2026-12-11-3 | estado | <task id> | done` sets its status: `todo`, `started`, `in-progress`, `paused` or `done`.
+
+Anduril applies each id once and remembers it in `%APPDATA%\anduril-proxy\nod-state.json`, so Nod may rewrite the file or leave old lines in it. A request that fails, such as one for a task that no longer exists, shows its error in Ajustes and is not tried again. Requests cannot delete tasks.
+
+Anduril syncs when it starts, every 2 minutes, when you come back to its window and after every change to your tasks: it pulls, reads the files, applies the new requests, rewrites `Nod/Pendientes.md` when the tasks changed, commits it as "Anduril" and pushes. When GitHub cannot be reached, it shows what it last pulled and says so in Ajustes.
+
+With the vault set up, Anduril has something to show without any mail account, so it no longer opens on Ajustes when none is connected. Your accounts keep working beside Nod; to let Nod be the only one that reads your mail, remove them in Ajustes.
+
 ### Shared lists
 Shared lists let Anduril users give each other tasks. They live in a [Supabase](https://supabase.com) project, apart from your personal Pendientes, which stay on this computer. They show in **Pendientes → Compartidas** (shared), and Claude can use them through [MCP](#use-anduril-from-claude-mcp).
 
@@ -325,6 +349,28 @@ In **Ajustes → Listas compartidas**, paste the project URL and its **public** 
 
 The session is encrypted under `secrets/shared-session.bin` and survives restarts. The project URL and key are saved in `shared.json`. Saving another project signs you out of the previous one.
 
+### Nod setup
+
+1. **The vault.** Use a private GitHub repository as your Obsidian vault, such as the `anduril-notes` vault of [Anduril bot](https://github.com/davshn/anduril-bot). Install [Git for Windows](https://git-scm.com/download/win) and clone the repository once from a terminal, so Git keeps your sign-in for Anduril.
+2. **Anduril.** In **Ajustes**, under **Nod**, paste the repository's address, such as `https://github.com/<you>/anduril-notes.git`, without a user name or token in it, and press **Conectar vault**. Anduril clones it into `%APPDATA%\anduril-proxy\nod-vault` with your own Git credentials. **Sincronizar ahora** syncs at once; **Desconectar** deletes that clone and Nod's meetings, and keeps your tasks.
+3. **Nod.** Give Nod the vault's `Nod/` folder to write in. When Nod runs on the same VM as Anduril bot, its `notes-sync` container already pushes everything written in the vault every 2 minutes: mount the folder into Nod's workspace container with a Compose file of your own next to Nod's, for example:
+
+   ```yaml
+   services:
+     workspace:
+       volumes:
+         - /home/ubuntu/anduril-bot/server/notes/Nod:/workspace/Nod
+   ```
+
+   Use the path where your vault lives on the VM and the folder Nod's workspace uses inside its container.
+4. **Nod's schedules.** Create them in Nod, in your own words or with these:
+
+   - Every day at 7:00: "Lee los correos que recibí en las últimas 24 horas y reemplaza todo el contenido de Nod/Correo.md con un resumen en español: lo importante primero, lo que necesita respuesta y lo que puede esperar."
+   - Every 2 hours: "Reemplaza todo el contenido de Nod/Reuniones.md con mis reuniones de hoy y de los próximos 7 días, una por línea y exactamente con este formato, en mi hora local: `- AAAA-MM-DD HH:MM-HH:MM | título | enlace de la llamada | lugar`."
+   - In Nod's instructions: "Para ver mis tareas de Anduril lee Nod/Pendientes.md. Para crear o cambiar una, agrega una línea a Nod/Pedidos.md con un id nuevo que nunca repitas, como 2026-12-11-1: `- id | nueva | nombre | proyecto | descripción`, `- id | editar | id de la tarea | nombre | proyecto | descripción` o `- id | estado | id de la tarea | done`. Nunca escribas en Nod/Pendientes.md."
+
+The vault is a private repository, but the mail summary and your tasks still reach GitHub. Nod writes without the lock `notes-sync` uses, so a file can reach GitHub half written; the next sync, 2 minutes later, carries the rest.
+
 ## Use Anduril from Claude (MCP)
 
 Claude Desktop and Claude Code can use Anduril through MCP. Claude starts a small bridge, `out/main/mcp.js`, which forwards each call to **the Anduril that is already open**. The bridge holds no credentials of its own: Anduril runs every call with the accounts it already has. If Anduril is closed, every tool answers that it is closed.
@@ -482,13 +528,14 @@ npx supabase test db
 src/
   shared/types.ts          Types and IPC channel names shared by every process
   main/
-    domain/                Pure logic with unit tests: reminders, weekly series, email parsing, reply MIME, triage prompt
+    domain/                Pure logic with unit tests: reminders, weekly series, email parsing, reply MIME, triage prompt, Nod's vault files
     adapters/              Google (OAuth loopback + PKCE, Gmail, Gmail filters, Calendar), Microsoft (Graph mail,
                            inbox rules, calendar), Claude, encrypted store
     app/ports.ts           The provider port every account type implements
     app/accounts.ts        The account list and the legacy Google account migration
     app/andurilService.ts   Polling every account, triage queue, rules and reminder scheduling
     app/tasks.ts           The Pendientes list and its validation
+    app/nodSync.ts         Syncing Anduril's clone of the vault Nod writes to
     app/mcpTools.ts        What each MCP tool does inside Anduril
     adapters/mcpPipe.ts    The named pipe the MCP bridge calls, with its token check
     index.ts               Window, tray, notifications and validated IPC handlers

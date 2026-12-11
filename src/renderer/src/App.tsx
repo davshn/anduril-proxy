@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type {
-  AccountRules,
-  AppStatus,
-  InboxItem,
-  Meeting,
-  PendingTask,
-  ReminderAlert,
-  Rule,
-  RuleActivity,
-  ServerRuleInput,
-  SharedActionResult,
-  SharedState,
-  TasksResult
+import {
+  NOD_SOURCE,
+  type AccountRules,
+  type AppStatus,
+  type InboxItem,
+  type Meeting,
+  type NodStatus,
+  type PendingTask,
+  type ReminderAlert,
+  type Rule,
+  type RuleActivity,
+  type ServerRuleInput,
+  type SharedActionResult,
+  type SharedState,
+  type TasksResult
 } from '@shared/types'
 import { serverRuleDraftFromEmail } from '@shared/rules'
 import { AndurilPet, Water, petPose } from './components/AndurilPet'
 import { EmailCard } from './components/EmailCard'
 import { Meetings } from './components/Meetings'
+import { NodSummary } from './components/NodSummary'
 import { Setup } from './components/Setup'
 import { Rules } from './components/Rules'
 import { Tasks } from './components/Tasks'
@@ -41,6 +44,7 @@ export function App(): React.JSX.Element {
   const [status, setStatus] = useState<AppStatus>(EMPTY_STATUS)
   const [inbox, setInbox] = useState<InboxItem[]>([])
   const [meetings, setMeetings] = useState<Meeting[]>([])
+  const [nod, setNod] = useState<NodStatus>({ repoUrl: null })
   const [alert, setAlert] = useState<ReminderAlert | null>(null)
   const [expanded, setExpandedState] = useState(false)
   const [tab, setTab] = useState<Tab>('mail')
@@ -90,9 +94,11 @@ export function App(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    void window.anduril.getStatus().then((s) => {
+    // With Nod's vault set up, Anduril has something to show without any account.
+    void Promise.all([window.anduril.getStatus(), window.anduril.getNod()]).then(([s, n]) => {
       setStatus(s)
-      if (!isReady(s)) setTab('setup')
+      setNod(n)
+      if (!isReady(s) && n.repoUrl === null) setTab('setup')
     })
     void window.anduril.getInbox().then(setInbox)
     void window.anduril.getTasks().then((result) => {
@@ -109,6 +115,7 @@ export function App(): React.JSX.Element {
       window.anduril.onStatusChanged(setStatus),
       window.anduril.onInboxChanged(setInbox),
       window.anduril.onMeetingsChanged(setMeetings),
+      window.anduril.onNodChanged(setNod),
       window.anduril.onRulesChanged(setRules),
       window.anduril.onTasksChanged(setTasks),
       window.anduril.onSharedChanged(setShared),
@@ -185,6 +192,7 @@ export function App(): React.JSX.Element {
     const emails = new Map(status.accounts.map((a) => [a.id, a.email]))
     return (accountId: string): string | undefined => emails.get(accountId)
   }, [status.accounts])
+  const meetingLabel = useCallback((accountId: string) => (accountId === NOD_SOURCE ? 'Nod' : accountLabel(accountId)), [accountLabel])
 
   if (!expanded) {
     return (
@@ -259,7 +267,7 @@ export function App(): React.JSX.Element {
       <section className="panel__body">
         {tab === 'setup' && <Setup status={status} />}
         {tab === 'meetings' && (
-          <Meetings meetings={meetings} accounts={status.accounts} accountLabel={accountLabel} onCreated={celebrate} />
+          <Meetings meetings={meetings} accounts={status.accounts} accountLabel={meetingLabel} onCreated={celebrate} />
         )}
         {tab === 'tasks' && (
           <>
@@ -291,14 +299,19 @@ export function App(): React.JSX.Element {
             onDraftTaken={takeRuleDraft}
           />
         )}
+        {tab === 'mail' && nod.summary && <NodSummary summary={nod.summary} />}
         {tab === 'mail' &&
           (!isReady(status) ? (
-            <p className="empty">
-              Termina la configuración para que Anduril pueda leer tu bandeja de entrada.{' '}
-              <button type="button" className="link-btn" onClick={() => setTab('setup')}>
-                Abrir ajustes
-              </button>
-            </p>
+            nod.repoUrl !== null ? (
+              !nod.summary && <p className="empty">Nod todavía no escribió el resumen de tu correo en el vault.</p>
+            ) : (
+              <p className="empty">
+                Termina la configuración para que Anduril pueda leer tu bandeja de entrada.{' '}
+                <button type="button" className="link-btn" onClick={() => setTab('setup')}>
+                  Abrir ajustes
+                </button>
+              </p>
+            )
           ) : inbox.length === 0 ? (
             <p className="empty">No tienes correos sin leer en el periodo que revisa Anduril. Puedes ampliarlo en Ajustes.</p>
           ) : (

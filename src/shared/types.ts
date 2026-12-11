@@ -361,6 +361,31 @@ export interface PendingTaskInput {
   project: string
 }
 
+/** The `accountId` of every meeting read from Nod's vault. No account id has this form. */
+export const NOD_SOURCE = 'nod'
+
+/** Nod's daily mail summary, read from `Nod/Correo.md` in the vault. Plain text, never HTML. */
+export interface NodSummary {
+  text: string
+  /** When Nod last wrote it (ISO 8601), when git knows. */
+  updatedAt?: string
+}
+
+/** The vault Nod writes to, as Anduril last synced it. */
+export interface NodStatus {
+  /** The vault's git remote; null when the vault is not set up. */
+  repoUrl: string | null
+  /** ISO 8601 timestamp of the last sync that reached the files. */
+  lastSync?: string
+  error?: string
+  summary?: NodSummary
+}
+
+/** The vault Nod writes to after the call, also when it failed. */
+export interface NodResult extends ActionResult {
+  status: NodStatus
+}
+
 /** The shared-lists sign-in after the call, also when it failed. */
 export interface SharedResult extends ActionResult {
   status: SharedStatus
@@ -434,6 +459,13 @@ export interface AndurilApi {
   /** Syncs now instead of waiting for the next poll. */
   refreshShared(): Promise<SharedState>
   onSharedChanged(listener: (state: SharedState) => void): () => void
+  /** The vault Nod writes to, as last synced. */
+  getNod(): Promise<NodStatus>
+  /** Sets the vault's git remote and clones it, or turns the vault off with null. */
+  setNodRepo(url: string | null): Promise<NodResult>
+  /** Syncs the vault now instead of waiting for the next poll. */
+  syncNod(): Promise<NodStatus>
+  onNodChanged(listener: (status: NodStatus) => void): () => void
   /** Writes one change with the signed-in session, then syncs. */
   sharedAction(action: SharedAction): Promise<SharedActionResult>
   onServerRulesChanged(listener: (rules: AccountRules[]) => void): () => void
@@ -490,6 +522,10 @@ export const IPC = {
   refreshShared: 'anduril:refresh-shared',
   sharedChanged: 'anduril:shared-changed',
   sharedAction: 'anduril:shared-action',
+  getNod: 'anduril:get-nod',
+  setNodRepo: 'anduril:set-nod-repo',
+  syncNod: 'anduril:sync-nod',
+  nodChanged: 'anduril:nod-changed',
   serverRulesChanged: 'anduril:server-rules-changed',
   rulesChanged: 'anduril:rules-changed',
   tasksChanged: 'anduril:tasks-changed',
