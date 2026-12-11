@@ -274,6 +274,15 @@ export class AndurilService {
     return [...this.inbox.values()].map((t) => t.item).sort((a, b) => b.email.receivedAt.localeCompare(a.email.receivedAt))
   }
 
+  /**
+   * Meetings from a source that is not an account, such as Nod's vault (`source` 'nod'). They are
+   * shown and reminded like an account's, and stay until the source sends its next list.
+   */
+  setExternalMeetings(source: string, meetings: Meeting[]): void {
+    this.meetingsByAccount.set(source, meetings)
+    this.publishMeetings()
+  }
+
   upcomingMeetings(): Meeting[] {
     return this.meetings
   }

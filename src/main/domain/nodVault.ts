@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
-import { TASK_STATUSES, type Meeting, type PendingTask, type TaskStatus } from '@shared/types'
+import { NOD_SOURCE, TASK_STATUSES, type Meeting, type PendingTask, type TaskStatus } from '@shared/types'
+
+export { NOD_SOURCE }
 
 /** The vault folder Nod and Anduril share. The robot's notes live in `Anduril/`, never here. */
 export const NOD_FOLDER = 'Nod'
@@ -11,9 +13,6 @@ export const MEETINGS_FILE = `${NOD_FOLDER}/Reuniones.md`
 export const REQUESTS_FILE = `${NOD_FOLDER}/Pedidos.md`
 /** Written only by Anduril: the tasks as they are now, for Nod to read. */
 export const TASKS_FILE = `${NOD_FOLDER}/Pendientes.md`
-
-/** The `accountId` of every meeting read from the vault. No account id has this form. */
-export const NOD_SOURCE = 'nod'
 
 const MAX_TITLE = 200
 const MAX_LOCATION = 200

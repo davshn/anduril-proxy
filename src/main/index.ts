@@ -13,6 +13,7 @@ import {
   type FolderResult,
   type FoldersResult,
   type InboxItem,
+  type NodResult,
   type PendingTask,
   type SharedActionResult,
   type SharedResult,
@@ -33,6 +34,10 @@ import { makeSupabaseAuth } from './adapters/supabaseClient'
 import { SharedAuth } from './app/sharedAuth'
 import { SharedSync, type SharedAssignment, type SharedInvitation } from './app/sharedSync'
 import { SharedActionSchema, SharedLists } from './app/sharedLists'
+import { NodSync } from './app/nodSync'
+import { NodConfigFileStore, NodStateFileStore, nodVaultDir } from './adapters/nodStore'
+import { runGit } from './adapters/git'
+import { NOD_SOURCE } from './domain/nodVault'
 import type { SharedMcpDeps } from './app/mcpSharedTools'
 import { createMcpHandlers } from './app/mcpTools'
 import { mcpDiscoveryFile } from '../mcp/protocol'
@@ -49,6 +54,7 @@ let tray: Tray | null = null
 let service: AndurilService | null = null
 let mcp: McpPipeServer | null = null
 let sharedSync: SharedSync | null = null
+let nodSync: NodSync | null = null
 
 function send(channel: string, payload: unknown): void {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
@@ -410,13 +416,33 @@ function taskResult(tasks: TaskList, change: () => PendingTask[]): TasksResult {
   }
 }
 
-function registerTaskIpc(tasks: TaskList): void {
+/** `edited` runs after every change, so the vault gets the tasks Nod reads. */
+function registerTaskIpc(tasks: TaskList, edited: () => void): void {
+  const change = (apply: () => PendingTask[]): PendingTask[] => {
+    const list = apply()
+    edited()
+    return list
+  }
   ipcMain.handle(IPC.getTasks, () => taskResult(tasks, () => tasks.list()))
-  ipcMain.handle(IPC.saveTask, (_e, input: unknown) => taskResult(tasks, () => tasks.save(PendingTaskInputSchema.parse(input))))
-  ipcMain.handle(IPC.setTaskStatus, (_e, id: unknown, status: unknown) =>
-    taskResult(tasks, () => tasks.setStatus(TaskId.parse(id), z.enum(TASK_STATUSES).parse(status)))
+  ipcMain.handle(IPC.saveTask, (_e, input: unknown) =>
+    taskResult(tasks, () => change(() => tasks.save(PendingTaskInputSchema.parse(input))))
   )
-  ipcMain.handle(IPC.deleteTask, (_e, id: unknown) => taskResult(tasks, () => tasks.remove(TaskId.parse(id))))
+  ipcMain.handle(IPC.setTaskStatus, (_e, id: unknown, status: unknown) =>
+    taskResult(tasks, () => change(() => tasks.setStatus(TaskId.parse(id), z.enum(TASK_STATUSES).parse(status))))
+  )
+  ipcMain.handle(IPC.deleteTask, (_e, id: unknown) => taskResult(tasks, () => change(() => tasks.remove(TaskId.parse(id)))))
+}
+
+function registerNodIpc(nod: NodSync): void {
+  ipcMain.handle(IPC.getNod, () => nod.status())
+  ipcMain.handle(IPC.setNodRepo, async (_e, url: unknown): Promise<NodResult> => {
+    try {
+      return { ok: true, status: await nod.setRepo(z.string().max(500).nullable().parse(url)) }
+    } catch (error) {
+      return { ...failure(error), status: nod.status() }
+    }
+  })
+  ipcMain.handle(IPC.syncNod, () => nod.refresh())
 }
 
 /** Runs a shared-lists call and answers with the sign-in status, the current one when it failed. */
@@ -458,12 +484,13 @@ function registerSharedIpc(shared: SharedAuth, sync: SharedSync, lists: SharedLi
 
 /** Lets Claude reach this Anduril through the MCP bridge (out/main/mcp.js). */
 function startMcp(svc: AndurilService, tasks: TaskList, shared: SharedMcpDeps): void {
-  const server = new McpPipeServer(
-    createMcpHandlers({ service: svc, tasks, tasksChanged: (list) => send(IPC.tasksChanged, list), shared }),
-    {
-      file: mcpDiscoveryFile(process.env, homedir())
-    }
-  )
+  const tasksChanged = (list: PendingTask[]): void => {
+    send(IPC.tasksChanged, list)
+    void nodSync?.refresh()
+  }
+  const server = new McpPipeServer(createMcpHandlers({ service: svc, tasks, tasksChanged, shared }), {
+    file: mcpDiscoveryFile(process.env, homedir())
+  })
   server.start().then(
     () => {
       mcp = server
@@ -527,7 +554,20 @@ if (legacy.kind === 'failed') {
     })
     registerIpc(service)
     const tasks = new TaskList(new TasksFileStore())
-    registerTaskIpc(tasks)
+    const svc = service
+    nodSync = new NodSync({
+      git: runGit,
+      dir: nodVaultDir(),
+      config: new NodConfigFileStore(),
+      state: new NodStateFileStore(),
+      tasks,
+      meetingsChanged: (meetings) => svc.setExternalMeetings(NOD_SOURCE, meetings),
+      tasksChanged: (list) => send(IPC.tasksChanged, list),
+      changed: (status) => send(IPC.nodChanged, status)
+    })
+    const nod = nodSync
+    registerTaskIpc(tasks, () => void nod.refresh())
+    registerNodIpc(nod)
     const shared = new SharedAuth({
       configs: new SharedConfigFileStore(),
       secrets: store,
@@ -545,8 +585,12 @@ if (legacy.kind === 'failed') {
     registerSharedIpc(shared, sharedSync, sharedLists)
     sharedSync.start()
     // Coming back to the window shows the latest without waiting for the next poll.
-    win?.on('focus', () => void sharedSync?.refresh())
+    win?.on('focus', () => {
+      void sharedSync?.refresh()
+      void nodSync?.refresh()
+    })
     service.start()
+    nod.start()
     const sync = sharedSync
     startMcp(service, tasks, { apply: (action) => sharedLists.apply(action), refresh: () => sync.refresh(), state: () => sync.state() })
   })
@@ -556,6 +600,7 @@ if (legacy.kind === 'failed') {
   app.on('before-quit', () => {
     service?.stop()
     sharedSync?.stop()
+    nodSync?.stop()
     void mcp?.stop()
   })
 }

@@ -484,6 +484,40 @@ textarea {
   text-align: center;
 }
 
+/* ---------- Nod's daily mail summary, on top of the mail tab ---------- */
+
+.nod-summary {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.nod-summary__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nod-summary__head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.nod-summary__when {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.nod-summary__text {
+  margin: 8px 0 0;
+  max-height: 240px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Reminder banner: the one loud thing ---------- */
 
 .reminder {

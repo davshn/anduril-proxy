@@ -431,6 +431,23 @@ describe('AndurilService with several accounts', () => {
     expect(events.reminder.mock.calls[0]?.[0]).toMatchObject({ meeting: { id: 'g2:e1' }, thresholdMinutes: 15 })
   })
 
+  it("shows Nod's meetings beside an account's, reminds of them, and keeps them through calendar polls", async () => {
+    const { service, google, events } = await makeService({ accounts: [ANA] })
+    const at = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toISOString()
+    google.box('g1').meetings = [{ id: 'g1:e1', accountId: 'g1', title: 'Cuenta', start: at(120), end: at(150) }]
+    service.setExternalMeetings('nod', [{ id: 'nod:a', accountId: 'nod', title: 'Daily', start: at(4), end: at(30) }])
+
+    expect(events.meetingsChanged).toHaveBeenLastCalledWith([expect.objectContaining({ id: 'nod:a' })])
+    expect(events.reminder).toHaveBeenCalledTimes(1)
+    expect(events.reminder.mock.calls[0]?.[0]).toMatchObject({ meeting: { id: 'nod:a' }, thresholdMinutes: 5 })
+
+    await service.refresh()
+    expect(service.upcomingMeetings().map((m) => m.id)).toEqual(['nod:a', 'g1:e1'])
+
+    service.setExternalMeetings('nod', [])
+    expect(service.upcomingMeetings().map((m) => m.id)).toEqual(['g1:e1'])
+  })
+
   it('removes an account together with its emails and meetings', async () => {
     const { service, google, registry } = await makeService({ accounts: [ANA, BETO] })
     google.box('g1').ids = ['m1']
