@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,7 +14,8 @@ const URL_B = 'git@github.com:user/other-vault.git'
 function fakeGit(dir: () => string) {
   const remote: Record<string, string> = {}
   const calls: string[][] = []
-  const fail = { pull: false, pushOnce: false, clone: false }
+  const fail = { pull: false, pushOnce: false, clone: false, pullAfterPush: false, upstream: true }
+  let pushRejected = false
   let committed: string | null = null
   let unpushed = 0
   const local = (file: string): string => join(dir(), file)
@@ -32,12 +33,19 @@ function fakeGit(dir: () => string) {
     while (command[0] === '-c') command.splice(0, 2)
     switch (command[0]) {
       case 'clone':
-        if (fail.clone) throw new Error('Repository not found')
+        if (fail.clone) {
+          // A clone cut short leaves a partial .git behind.
+          mkdirSync(join(command[3]!, '.git'), { recursive: true })
+          throw new Error('Repository not found')
+        }
+        // Like git: a clone never goes into a folder that is not empty.
+        if (existsSync(command[3]!) && readdirSync(command[3]!).length > 0) throw new Error('destination path already exists')
         mkdirSync(join(command[3]!, '.git'), { recursive: true })
         pullRemote()
         return ''
       case 'pull':
         if (fail.pull) throw new Error('CONFLICT')
+        if (pushRejected && fail.pullAfterPush) throw new Error('CONFLICT after push')
         pullRemote()
         return ''
       case 'log':
@@ -51,10 +59,12 @@ function fakeGit(dir: () => string) {
         unpushed += 1
         return ''
       case 'rev-list':
+        if (!fail.upstream) throw new Error('no upstream configured')
         return `${unpushed}\n`
       case 'push':
         if (fail.pushOnce) {
           fail.pushOnce = false
+          pushRejected = true
           throw new Error('rejected: fetch first')
         }
         remote[TASKS_FILE] = committed ?? ''
@@ -238,6 +248,45 @@ describe('NodSync', () => {
     expect(remote.remote[TASKS_FILE]).toContain('# Pendientes')
   })
 
+  it('aborts the rebase when the pull after a rejected push fails', async () => {
+    const { sync, remote } = setup()
+    await sync.refresh()
+    remote.remote[REQUESTS_FILE] = '- r1 | nueva | X'
+    remote.fail.pushOnce = true
+    remote.fail.pullAfterPush = true
+    const status = await sync.refresh()
+    expect(status.error).toBe('No se pudieron subir los pendientes: CONFLICT after push')
+    expect(remote.ran('--abort')).toHaveLength(1)
+  })
+
+  it('pushes and sets the upstream when the clone of an empty vault has none', async () => {
+    const { sync, remote } = setup()
+    remote.fail.upstream = false
+    const status = await sync.refresh()
+    expect(status.error).toBeUndefined()
+    expect(remote.ran('push')).toEqual([['push', '-u', 'origin', 'HEAD']])
+  })
+
+  it('clones again over a folder a failed clone left behind', async () => {
+    const { sync, dir } = setup()
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'half-cloned'), '')
+    const status = await sync.refresh()
+    expect(status.error).toBeUndefined()
+    expect(existsSync(join(dir, '.git'))).toBe(true)
+  })
+
+  it('clones on the next sync after a clone was cut short', async () => {
+    const { sync, remote, dir } = setup()
+    remote.fail.clone = true
+    await sync.refresh()
+    remote.fail.clone = false
+    const status = await sync.refresh()
+    expect(status.error).toBeUndefined()
+    expect(remote.ran('clone')).toHaveLength(2)
+    expect(existsSync(join(dir, '.git'))).toBe(true)
+  })
+
   it('says why the clone failed and keeps the vault set up', async () => {
     const { sync, remote } = setup()
     remote.fail.clone = true
@@ -249,6 +298,7 @@ describe('NodSync', () => {
     const { sync, remote } = setup(null)
     await expect(sync.setRepo('--upload-pack=evil')).rejects.toThrow('Escribe la dirección del repositorio')
     await expect(sync.setRepo('C:\\vault')).rejects.toThrow('Escribe la dirección del repositorio')
+    await expect(sync.setRepo('https://user:ghp_secret@github.com/user/vault.git')).rejects.toThrow('sin usuario ni token')
     expect(remote.calls).toEqual([])
   })
 
@@ -260,6 +310,28 @@ describe('NodSync', () => {
     expect(status.repoUrl).toBe(URL_B)
     expect(existsSync(join(dir, 'leftover.md'))).toBe(false)
     expect(remote.ran('clone').map((args) => args[2])).toEqual([URL_A, URL_B])
+  })
+
+  it('waits for a queued sync before it removes the clone', async () => {
+    const { sync, remote, deps, dir } = setup()
+    await sync.refresh()
+    let release = (): void => undefined
+    const real = remote.git
+    deps.git = async (args, cwd) => {
+      if (args[0] === 'pull' && cwd === dir) await new Promise<void>((resolve) => (release = resolve))
+      return real(args, cwd)
+    }
+    const held = new NodSync(deps)
+    const first = held.refresh()
+    const queued = held.refresh()
+    const changing = held.setRepo(URL_B)
+    deps.git = real
+    release()
+    await Promise.all([first, queued])
+    const status = await changing
+    expect(status).toMatchObject({ repoUrl: URL_B })
+    expect(status.error).toBeUndefined()
+    expect(existsSync(join(dir, '.git'))).toBe(true)
   })
 
   it('turning the vault off removes the clone and its meetings', async () => {

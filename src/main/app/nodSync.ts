@@ -63,6 +63,12 @@ const REPO_URL = /^(https:\/\/[^\s]+|git@[\w.-]+:[\w./~-]+)$/
 export function checkRepoUrl(url: string): string {
   const trimmed = url.trim()
   if (!REPO_URL.test(trimmed)) throw new Error('Escribe la dirección del repositorio, como https://github.com/usuario/anduril-notes.git.')
+  // The address is stored as plain text and shown in Ajustes: a token in it would leak there.
+  if (trimmed.startsWith('https://')) {
+    const parsed = URL.canParse(trimmed) ? new URL(trimmed) : null
+    if (!parsed || parsed.username || parsed.password)
+      throw new Error('Escribe la dirección sin usuario ni token: Git usa las credenciales que ya guardaste.')
+  }
   return trimmed
 }
 
@@ -101,8 +107,8 @@ export class NodSync {
   /** Sets the vault's remote, or turns the vault off with null, then syncs. */
   async setRepo(url: string | null): Promise<NodStatus> {
     const repoUrl = url === null ? null : checkRepoUrl(url)
-    // Wait for a running sync: it may be writing into the clone this removes.
-    await this.running
+    // Wait for the running sync and the one queued after it: they may be writing into the clone.
+    while (this.running || this.again) await (this.again ?? this.running)?.catch(() => undefined)
     if (repoUrl !== this.deps.config.load()?.repoUrl) {
       rmSync(this.deps.dir, { recursive: true, force: true })
       this.deps.config.save(repoUrl === null ? null : { repoUrl })
@@ -138,10 +144,13 @@ export class NodSync {
         // A pull can take a while, or hang until it times out: remind of what is already here.
         this.publishMeetings()
       } else {
+        // What a failed or cut-short clone left behind would make git refuse to clone again.
+        rmSync(dir, { recursive: true, force: true })
         mkdirSync(dirname(dir), { recursive: true })
         await git(['clone', '--', config.repoUrl, dir], dirname(dir))
       }
     } catch (error) {
+      rmSync(join(dir, '.git'), { recursive: true, force: true })
       return this.publish({ ...this.current, repoUrl: config.repoUrl, error: `No se pudo clonar el vault: ${message(error)}` })
     }
     try {
@@ -241,12 +250,25 @@ export class NodSync {
       await git(['add', '--', TASKS_FILE], dir)
       await git([...COMMIT_IDENTITY, 'commit', '-m', 'Update Pendientes', '--', TASKS_FILE], dir)
     }
-    if (Number((await git(['rev-list', '--count', '@{u}..HEAD'], dir)).trim()) === 0) return
+    let unpushed: number
+    try {
+      unpushed = Number((await git(['rev-list', '--count', '@{u}..HEAD'], dir)).trim())
+    } catch {
+      // A clone of an empty vault has no upstream yet: the first push sets it.
+      await git(['push', '-u', 'origin', 'HEAD'], dir)
+      return
+    }
+    if (unpushed === 0) return
     try {
       await git(['push'], dir)
     } catch {
       // GitHub moved on since the pull (notes-sync pushed): take its commits and push once more.
-      await git(['pull', '--rebase'], dir)
+      try {
+        await git(['pull', '--rebase'], dir)
+      } catch (error) {
+        await git(['rebase', '--abort'], dir).catch(() => undefined)
+        throw error
+      }
       await git(['push'], dir)
     }
   }

@@ -352,7 +352,7 @@ The session is encrypted under `secrets/shared-session.bin` and survives restart
 ### Nod setup
 
 1. **The vault.** Use a private GitHub repository as your Obsidian vault, such as the `anduril-notes` vault of [Anduril bot](https://github.com/davshn/anduril-bot). Install [Git for Windows](https://git-scm.com/download/win) and clone the repository once from a terminal, so Git keeps your sign-in for Anduril.
-2. **Anduril.** In **Ajustes**, under **Nod**, paste the repository's address, such as `https://github.com/<you>/anduril-notes.git`, and press **Conectar vault**. Anduril clones it into `%APPDATA%\anduril-proxy\nod-vault` with your own Git credentials. **Sincronizar ahora** syncs at once; **Desconectar** deletes that clone and Nod's meetings, and keeps your tasks.
+2. **Anduril.** In **Ajustes**, under **Nod**, paste the repository's address, such as `https://github.com/<you>/anduril-notes.git`, without a user name or token in it, and press **Conectar vault**. Anduril clones it into `%APPDATA%\anduril-proxy\nod-vault` with your own Git credentials. **Sincronizar ahora** syncs at once; **Desconectar** deletes that clone and Nod's meetings, and keeps your tasks.
 3. **Nod.** Give Nod the vault's `Nod/` folder to write in. When Nod runs on the same VM as Anduril bot, its `notes-sync` container already pushes everything written in the vault every 2 minutes: mount the folder into Nod's workspace container with a Compose file of your own next to Nod's, for example:
 
    ```yaml
