@@ -133,7 +133,10 @@ export class NodSync {
     const { git, dir } = this.deps
     const problems: string[] = []
     try {
-      if (!existsSync(join(dir, '.git'))) {
+      if (existsSync(join(dir, '.git'))) {
+        // A pull can take a while, or hang until it times out: remind of what is already here.
+        this.publishMeetings()
+      } else {
         mkdirSync(dirname(dir), { recursive: true })
         await git(['clone', '--', config.repoUrl, dir], dirname(dir))
       }
@@ -149,8 +152,7 @@ export class NodSync {
 
     const summaryText = this.read(MAIL_FILE)
     const updatedAt = summaryText === null ? '' : (await git(['log', '-1', '--format=%cI', '--', MAIL_FILE], dir).catch(() => '')).trim()
-    const meetingsText = this.read(MEETINGS_FILE)
-    this.deps.meetingsChanged(meetingsText === null ? [] : parseMeetings(meetingsText))
+    this.publishMeetings()
     try {
       problems.push(...this.applyRequests(this.read(REQUESTS_FILE) ?? ''))
     } catch (error) {
@@ -169,6 +171,11 @@ export class NodSync {
       ...(summaryText !== null ? { summary: { text: summaryText.slice(0, MAX_SUMMARY), ...(updatedAt ? { updatedAt } : {}) } } : {}),
       ...(problems.length > 0 ? { error: problems.join(' ') } : {})
     })
+  }
+
+  private publishMeetings(): void {
+    const text = this.read(MEETINGS_FILE)
+    this.deps.meetingsChanged(text === null ? [] : parseMeetings(text))
   }
 
   private read(file: string): string | null {

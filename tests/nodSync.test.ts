@@ -204,6 +204,24 @@ describe('NodSync', () => {
     expect(deps.meetingsChanged.mock.lastCall?.[0]).toHaveLength(1)
   })
 
+  it('shows the meetings it already has while a slow pull is still running', async () => {
+    const { sync, remote, deps } = setup()
+    remote.remote[MEETINGS_FILE] = '- 2026-12-11 10:00-10:30 | Daily'
+    await sync.refresh()
+    deps.meetingsChanged.mockClear()
+    let release = (): void => undefined
+    const slow = remote.git
+    deps.git = async (args, cwd) => {
+      if (args[0] === 'pull') await new Promise<void>((resolve) => (release = resolve))
+      return slow(args, cwd)
+    }
+    const slowSync = new NodSync(deps)
+    const running = slowSync.refresh()
+    await vi.waitFor(() => expect(deps.meetingsChanged).toHaveBeenCalledWith([expect.objectContaining({ title: 'Daily' })]))
+    release()
+    await running
+  })
+
   it('takes the new commits and pushes again when GitHub moved on', async () => {
     const { sync, remote } = setup()
     remote.fail.pushOnce = true
