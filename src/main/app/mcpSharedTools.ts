@@ -1,5 +1,6 @@
 import type { SharedAction, SharedActionResult, SharedList, SharedSnapshot, SharedState, SharedTask } from '@shared/types'
 import { parseToolArgs as parse } from '../../mcp/protocol'
+import { members, nameOf, sharedTaskInput, type SharedPersonOut, type SharedTaskMessages } from './sharedTaskInput'
 
 /** What the MCP tools use of the shared lists: the same changes and sync the screens use. */
 export interface SharedMcpDeps {
@@ -23,19 +24,21 @@ export type SharedToolName =
 
 type Handler = (args: Record<string, unknown>) => Promise<unknown>
 
-interface PersonOut {
-  email: string
-  name: string
-}
-
 const NOT_SIGNED_IN = 'Shared lists are not signed in. Ask the user to sign in under Ajustes, Listas compartidas.'
 
-function person(snapshot: SharedSnapshot, id: string | null): PersonOut | null {
+const MESSAGES: SharedTaskMessages = {
+  unknownTask: 'That shared task does not exist. Call get_shared_lists for the current ids.',
+  unknownList: 'That shared list does not exist. Call get_shared_lists for the current ids.',
+  needsListAndName: 'A new shared task needs listId and name.',
+  ambiguousAssignee: (query, people) =>
+    `More than one member matches "${query}": ${people}. Ask the user which one, then pass their email.`,
+  unknownAssignee: (list, query, people) => `No member of "${list}" who accepted the invitation matches "${query}". Members: ${people}.`
+}
+
+function person(snapshot: SharedSnapshot, id: string | null): SharedPersonOut | null {
   const found = snapshot.people.find((p) => p.id === id)
   return found ? { email: found.email, name: found.name } : null
 }
-
-const nameOf = (snapshot: SharedSnapshot, email: string): string => snapshot.people.find((p) => p.email === email)?.name ?? ''
 
 function taskOut(snapshot: SharedSnapshot, task: SharedTask): Record<string, unknown> {
   return {
@@ -49,14 +52,6 @@ function taskOut(snapshot: SharedSnapshot, task: SharedTask): Record<string, unk
   }
 }
 
-/** Members who accepted, then pending invitations, each in the order they were added. */
-function members(snapshot: SharedSnapshot, listId: string): SharedSnapshot['members'] {
-  const pending = (accepted: string | null): number => (accepted === null ? 1 : 0)
-  return snapshot.members
-    .filter((m) => m.listId === listId)
-    .sort((a, b) => pending(a.acceptedAt) - pending(b.acceptedAt) || a.addedAt.localeCompare(b.addedAt))
-}
-
 function listOut(snapshot: SharedSnapshot, list: SharedList): Record<string, unknown> {
   return {
     id: list.id,
@@ -66,31 +61,6 @@ function listOut(snapshot: SharedSnapshot, list: SharedList): Record<string, unk
     members: members(snapshot, list.id).map((m) => ({ email: m.email, name: nameOf(snapshot, m.email), accepted: m.acceptedAt !== null })),
     tasks: snapshot.tasks.filter((t) => t.listId === list.id).map((t) => taskOut(snapshot, t))
   }
-}
-
-/** Compares names the way people type them: no case, no accents, single spaces. */
-const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
-
-/**
- * The email of the accepted member `query` names: their email, their full name or their first
- * name. Fails when nobody or more than one person matches, so Claude asks the user.
- */
-function resolveAssignee(snapshot: SharedSnapshot, list: SharedList, query: string): string {
-  const accepted = members(snapshot, list.id).filter((m) => m.acceptedAt !== null)
-  const people = accepted.map((m) => ({ email: m.email, name: nameOf(snapshot, m.email) }))
-  const wanted = fold(query)
-  const tiers = [
-    people.filter((p) => p.email === wanted),
-    people.filter((p) => p.name && fold(p.name) === wanted),
-    people.filter((p) => p.name && fold(p.name).split(' ')[0] === wanted)
-  ]
-  const matches = tiers.find((tier) => tier.length > 0) ?? []
-  const describe = (list: PersonOut[]): string => list.map((p) => (p.name ? `${p.name} (${p.email})` : p.email)).join(', ')
-  if (matches.length === 1) return matches[0]!.email
-  if (matches.length > 1) {
-    throw new Error(`More than one member matches "${query}": ${describe(matches)}. Ask the user which one, then pass their email.`)
-  }
-  throw new Error(`No member of "${list.name}" who accepted the invitation matches "${query}". Members: ${describe(people)}.`)
 }
 
 /** The MCP tools for shared lists. Every change goes through the same path as the screens. */
@@ -173,33 +143,12 @@ export function createSharedMcpHandlers(deps: SharedMcpDeps): Record<SharedToolN
     save_shared_task: async (args) => {
       const input = parse('save_shared_task', args)
       const snapshot = snapshotNow()
-      // Claude often sends only what changes; keep the rest of an edited task.
-      const current = input.id === undefined ? undefined : snapshot.tasks.find((t) => t.id === input.id)
-      if (input.id !== undefined && !current) throw new Error('That shared task does not exist. Call get_shared_lists for the current ids.')
-      const listId = current?.listId ?? input.listId
-      const name = input.name ?? current?.name
-      if (!listId || name === undefined) throw new Error('A new shared task needs listId and name.')
-      const list = snapshot.lists.find((l) => l.id === listId && l.accepted)
-      if (!list) throw new Error('That shared list does not exist. Call get_shared_lists for the current ids.')
-      const assigneeEmail =
-        input.assignee === undefined
-          ? (current?.assigneeEmail ?? null)
-          : input.assignee === null || input.assignee.trim() === ''
-            ? null
-            : resolveAssignee(snapshot, list, input.assignee)
+      // Claude often sends only what changes; the rest of an edited task keeps its value.
+      const task = sharedTaskInput(snapshot, input, MESSAGES)
       const before = new Set(snapshot.tasks.map((t) => t.id))
-      const after = await run({
-        type: 'saveTask',
-        task: {
-          ...(current ? { id: current.id } : {}),
-          listId,
-          name,
-          description: input.description ?? current?.description ?? '',
-          assigneeEmail
-        }
-      })
+      const after = await run({ type: 'saveTask', task })
       // A new task is the one whose id was not there before.
-      return taskAfter(after, current?.id ?? after?.tasks.find((t) => !before.has(t.id))?.id)
+      return taskAfter(after, task.id ?? after?.tasks.find((t) => !before.has(t.id))?.id)
     },
     set_shared_task_status: async (args) => {
       const { id, status } = parse('set_shared_task_status', args)

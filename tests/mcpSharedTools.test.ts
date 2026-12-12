@@ -114,6 +114,11 @@ describe('get_shared_lists', () => {
     })
   })
 
+  it('checks the arguments of a shared task before it looks for a session', async () => {
+    const { handlers } = setup({ state: { signedIn: false, snapshot: null } })
+    await expect(handlers.save_shared_task({ name: 5 })).rejects.not.toThrow('Shared lists are not signed in')
+  })
+
   it('says when the lists are the last stored copy because the sync failed', async () => {
     const { handlers } = setup({ state: { signedIn: true, snapshot: snapshot(), error: 'No se pudo sincronizar: fetch failed' } })
     const result = (await handlers.get_shared_lists({})) as { syncError?: string }

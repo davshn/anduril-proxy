@@ -372,19 +372,6 @@ if (legacy.kind === 'failed') {
     registerIpc(service)
     const tasks = new TaskList(new TasksFileStore())
     const svc = service
-    nodSync = new NodSync({
-      git: runGit,
-      dir: nodVaultDir(),
-      config: new NodConfigFileStore(),
-      state: new NodStateFileStore(),
-      tasks,
-      meetingsChanged: (meetings) => svc.setExternalMeetings(NOD_SOURCE, meetings),
-      tasksChanged: (list) => send(IPC.tasksChanged, list),
-      changed: (status) => send(IPC.nodChanged, status)
-    })
-    const nod = nodSync
-    registerTaskIpc(tasks, () => void nod.refresh())
-    registerNodIpc(nod)
     const shared = new SharedAuth({
       configs: new SharedConfigFileStore(),
       secrets: store,
@@ -400,6 +387,21 @@ if (legacy.kind === 'failed') {
     })
     const sharedLists = new SharedLists({ source: shared, sync: sharedSync })
     registerSharedIpc(shared, sharedSync, sharedLists)
+    const lists = sharedSync
+    nodSync = new NodSync({
+      git: runGit,
+      dir: nodVaultDir(),
+      config: new NodConfigFileStore(),
+      state: new NodStateFileStore(),
+      tasks,
+      shared: { state: () => lists.state(), apply: (action) => sharedLists.apply(action) },
+      meetingsChanged: (meetings) => svc.setExternalMeetings(NOD_SOURCE, meetings),
+      tasksChanged: (list) => send(IPC.tasksChanged, list),
+      changed: (status) => send(IPC.nodChanged, status)
+    })
+    const nod = nodSync
+    registerTaskIpc(tasks, () => void nod.refresh())
+    registerNodIpc(nod)
     sharedSync.start()
     // Coming back to the window shows the latest without waiting for the next poll.
     win?.on('focus', () => {

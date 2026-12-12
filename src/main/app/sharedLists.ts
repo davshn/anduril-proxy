@@ -199,20 +199,23 @@ export class SharedLists {
     let write: SharedWrite
     try {
       me = await this.deps.source.session()
-      if (!me) return { ok: false, error: 'Inicia sesión en Listas compartidas, en Ajustes.', state: this.deps.sync.state() }
+      if (!me) return { ok: false, error: 'Inicia sesión en Listas compartidas, en Ajustes.', retry: true, state: this.deps.sync.state() }
       write = build(me)
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error), state: this.deps.sync.state() }
     }
     let failure: string | null = null
+    let unreachable = false
     try {
       const { error, count } = await me.write(write)
       if (error) failure = explain(error)
       else if (write.kind !== 'insert' && count === 0) failure = 'No se hizo el cambio: no tienes permiso o ya no existe.'
     } catch (error) {
       failure = `No se pudo guardar el cambio: ${error instanceof Error ? error.message : String(error)}`
+      unreachable = true
     }
     const state = await this.deps.sync.refresh()
-    return failure ? { ok: false, error: failure, state } : { ok: true, state }
+    if (!failure) return { ok: true, state }
+    return unreachable ? { ok: false, error: failure, retry: true, state } : { ok: false, error: failure, state }
   }
 }

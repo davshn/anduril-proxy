@@ -4,8 +4,12 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NodSync, type GitRunner, type NodConfig } from '../src/main/app/nodSync'
 import { TaskList, type TasksRepository } from '../src/main/app/tasks'
-import { MAIL_FILE, MEETINGS_FILE, REQUESTS_FILE, TASKS_FILE } from '../src/main/domain/nodVault'
-import type { PendingTask } from '../src/shared/types'
+import { MAIL_FILE, MEETINGS_FILE, REQUESTS_FILE, SHARED_FILE, TASKS_FILE } from '../src/main/domain/nodVault'
+import type { PendingTask, SharedAction, SharedActionResult, SharedSnapshot, SharedState } from '../src/shared/types'
+import { SNAPSHOT } from './sharedSnapshot'
+
+/** The files Anduril writes for Nod. */
+const WRITTEN = [TASKS_FILE, SHARED_FILE]
 
 const URL_A = 'https://github.com/user/anduril-notes.git'
 const URL_B = 'git@github.com:user/other-vault.git'
@@ -16,7 +20,7 @@ function fakeGit(dir: () => string) {
   const calls: string[][] = []
   const fail = { pull: false, pushOnce: false, clone: false, pullAfterPush: false, upstream: true }
   let pushRejected = false
-  let committed: string | null = null
+  const committed: Record<string, string> = {}
   let unpushed = 0
   const local = (file: string): string => join(dir(), file)
   const pullRemote = (): void => {
@@ -50,12 +54,12 @@ function fakeGit(dir: () => string) {
         return ''
       case 'log':
         return '2026-12-11T07:00:00-05:00\n'
-      case 'status': {
-        const now = existsSync(local(TASKS_FILE)) ? readFileSync(local(TASKS_FILE), 'utf8') : null
-        return now !== committed ? ` M ${TASKS_FILE}\n` : ''
-      }
+      case 'status':
+        return WRITTEN.filter((file) => existsSync(local(file)) && readFileSync(local(file), 'utf8') !== committed[file])
+          .map((file) => ` M ${file}\n`)
+          .join('')
       case 'commit':
-        committed = readFileSync(local(TASKS_FILE), 'utf8')
+        for (const file of WRITTEN) if (existsSync(local(file))) committed[file] = readFileSync(local(file), 'utf8')
         unpushed += 1
         return ''
       case 'rev-list':
@@ -67,7 +71,7 @@ function fakeGit(dir: () => string) {
           pushRejected = true
           throw new Error('rejected: fetch first')
         }
-        remote[TASKS_FILE] = committed ?? ''
+        Object.assign(remote, committed)
         unpushed = 0
         return ''
       default:
@@ -98,7 +102,26 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true })
 })
 
-function setup(repoUrl: string | null = URL_A) {
+/** The shared lists as NodSync sees them: their state, and the changes it asks for. */
+function fakeShared(initial: SharedSnapshot | null) {
+  let snapshot = initial
+  let answer: Partial<SharedActionResult> = {}
+  const actions: SharedAction[] = []
+  const state = (): SharedState => ({ signedIn: snapshot !== null, snapshot })
+  return {
+    actions,
+    signIn: (next: SharedSnapshot | null) => (snapshot = next),
+    answer: (next: Partial<SharedActionResult>) => (answer = next),
+    state,
+    apply: async (action: SharedAction): Promise<SharedActionResult> => {
+      actions.push(action)
+      return { ok: true, state: state(), ...answer }
+    }
+  }
+}
+
+function setup(repoUrl: string | null = URL_A, sharedSnapshot: SharedSnapshot | null = SNAPSHOT) {
+  const shared = fakeShared(sharedSnapshot)
   const dir = join(root, 'nod-vault')
   const remote = fakeGit(() => dir)
   let config: NodConfig | null = repoUrl ? { repoUrl } : null
@@ -111,12 +134,13 @@ function setup(repoUrl: string | null = URL_A) {
     config: { load: () => config, save: (next: NodConfig | null) => (config = next) },
     state: { load: () => [...applied], save: (next: string[]) => (applied = next) },
     tasks,
+    shared,
     meetingsChanged: vi.fn(),
     tasksChanged: vi.fn(),
     changed: vi.fn(),
     now: () => new Date('2026-12-11T12:00:00Z')
   }
-  return { sync: new NodSync(deps), deps, remote, tasks, dir, applied: () => applied }
+  return { sync: new NodSync(deps), deps, remote, tasks, dir, shared, applied: () => applied }
 }
 
 describe('NodSync', () => {
@@ -171,6 +195,81 @@ describe('NodSync', () => {
     expect(remote.ran('commit')).toHaveLength(2)
     expect(remote.ran('commit')[0]?.slice(0, 4)).toEqual(['-c', 'user.name=Anduril', '-c', 'user.email=anduril@localhost'])
     expect(remote.ran('push')).toHaveLength(2)
+  })
+
+  it('applies shared requests through the shared lists and writes the lists for Nod', async () => {
+    const { sync, remote, shared, applied } = setup()
+    remote.remote[REQUESTS_FILE] = [
+      '- s1 | nueva-compartida | l-1 | Comprar leche | Luis | Sin lactosa',
+      '- s2 | editar-compartida | st-1 | Comprar pan | | Del grande',
+      '- s3 | estado-compartida | st-2 | todo'
+    ].join('\n')
+    const status = await sync.refresh()
+
+    expect(status.error).toBeUndefined()
+    expect(shared.actions).toEqual([
+      { type: 'saveTask', task: { listId: 'l-1', name: 'Comprar leche', description: 'Sin lactosa', assigneeEmail: 'luis@gmail.com' } },
+      { type: 'saveTask', task: { id: 'st-1', listId: 'l-1', name: 'Comprar pan', description: 'Del grande', assigneeEmail: null } },
+      { type: 'setTaskStatus', taskId: 'st-2', status: 'todo' }
+    ])
+    expect(applied()).toEqual(['s1', 's2', 's3'])
+    expect(remote.remote[SHARED_FILE]).toContain('- st-1 | todo | Comprar pan | luis@gmail.com | Integral del grande')
+    await sync.refresh()
+    expect(shared.actions).toHaveLength(3)
+  })
+
+  it('keeps a shared request for later while Anduril has no session in the shared lists', async () => {
+    const { sync, remote, shared, tasks, applied } = setup(URL_A, null)
+    remote.remote[REQUESTS_FILE] = '- s1 | estado-compartida | st-2 | todo\n- r1 | nueva | Local'
+    const first = await sync.refresh()
+    expect(first.error).toBe('Pedido s1: Anduril no tiene sesión en las listas compartidas; lo aplicará cuando la tenga.')
+    expect(shared.actions).toEqual([])
+    expect(tasks.list().map((t) => t.name)).toEqual(['Local'])
+    expect(applied()).toEqual(['r1'])
+    expect(remote.remote[SHARED_FILE]).toContain('Anduril no tiene sesión en las listas compartidas')
+
+    shared.signIn(SNAPSHOT)
+    const second = await sync.refresh()
+    expect(second.error).toBeUndefined()
+    expect(shared.actions).toEqual([{ type: 'setTaskStatus', taskId: 'st-2', status: 'todo' }])
+    expect(applied()).toEqual(['r1', 's1'])
+    expect(tasks.list()).toHaveLength(1)
+  })
+
+  it('keeps a shared request for later when the change could not reach the lists', async () => {
+    const { sync, remote, shared, applied } = setup()
+    remote.remote[REQUESTS_FILE] = '- s1 | estado-compartida | st-2 | todo'
+    shared.answer({ ok: false, error: 'No se pudo guardar el cambio: fetch failed', retry: true })
+    expect((await sync.refresh()).error).toBe('Pedido s1: No se pudo guardar el cambio: fetch failed')
+    expect(applied()).toEqual([])
+
+    shared.answer({})
+    expect((await sync.refresh()).error).toBeUndefined()
+    expect(shared.actions).toHaveLength(2)
+    expect(applied()).toEqual(['s1'])
+  })
+
+  it('drops a shared request the lists refuse or cannot match, says why once and goes on', async () => {
+    const { sync, remote, shared, applied } = setup()
+    remote.remote[REQUESTS_FILE] = [
+      '- s1 | nueva-compartida | l-2 | En una invitación',
+      '- s2 | editar-compartida | st-9 | No existe',
+      '- s3 | nueva-compartida | l-1 | Pan | Eva',
+      '- s4 | estado-compartida | st-1 | done'
+    ].join('\n')
+    shared.answer({ ok: false, error: 'No se hizo el cambio: no tienes permiso o ya no existe.' })
+    const first = await sync.refresh()
+    expect(first.error).toBe(
+      [
+        'Pedido s1: Esa lista compartida no existe o no la aceptaste. Mira los ids en Nod/Compartidas.md.',
+        'Pedido s2: Esa tarea compartida no existe. Mira los ids en Nod/Compartidas.md.',
+        'Pedido s3: Ningún miembro de "Casa" que aceptó la invitación coincide con "Eva". Miembros: Ana Pérez (ana@gmail.com), Luis Gómez (luis@gmail.com).',
+        'Pedido s4: No se hizo el cambio: no tienes permiso o ya no existe.'
+      ].join(' ')
+    )
+    expect(shared.actions).toEqual([{ type: 'setTaskStatus', taskId: 'st-1', status: 'done' }])
+    expect(applied()).toEqual(['s1', 's2', 's3', 's4'])
+    expect((await sync.refresh()).error).toBeUndefined()
   })
 
   it('applies an id once even when Nod wrote it twice in the file', async () => {

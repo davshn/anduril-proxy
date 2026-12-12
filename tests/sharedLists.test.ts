@@ -13,7 +13,7 @@ interface Answer {
   count?: number | null
 }
 
-function setup(options: { signedIn?: boolean; answer?: Answer } = {}) {
+function setup(options: { signedIn?: boolean; answer?: Answer; offline?: boolean } = {}) {
   const writes: SharedWrite[] = []
   let refreshes = 0
   const session: SharedSession = {
@@ -22,6 +22,7 @@ function setup(options: { signedIn?: boolean; answer?: Answer } = {}) {
     select: async () => ({ data: [], error: null }),
     write: async (write) => {
       writes.push(write)
+      if (options.offline) throw new Error('fetch failed')
       const answer = options.answer ?? {}
       return { error: answer.error ?? null, count: answer.count === undefined ? 1 : answer.count }
     }
@@ -125,8 +126,24 @@ describe('SharedLists writes', () => {
 describe('SharedLists refusals', () => {
   it('needs a session, and writes nothing without one', async () => {
     const { lists, writes } = setup({ signedIn: false })
-    expect(await lists.createList('Casa')).toEqual({ ok: false, error: 'Inicia sesión en Listas compartidas, en Ajustes.', state: STATE })
+    expect(await lists.createList('Casa')).toEqual({
+      ok: false,
+      error: 'Inicia sesión en Listas compartidas, en Ajustes.',
+      retry: true,
+      state: STATE
+    })
     expect(writes).toEqual([])
+  })
+
+  it('says a change that could not reach the lists may work later', async () => {
+    const { lists, refreshes } = setup({ offline: true })
+    expect(await lists.deleteTask(TASK)).toEqual({
+      ok: false,
+      error: 'No se pudo guardar el cambio: fetch failed',
+      retry: true,
+      state: STATE
+    })
+    expect(refreshes()).toBe(1)
   })
 
   it('checks names, emails and ids before writing', async () => {
