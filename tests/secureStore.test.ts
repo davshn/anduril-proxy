@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SecretName } from '../src/main/adapters/secureStore'
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -38,53 +39,39 @@ const secretsDir = (): string => join(env.userData, 'secrets')
 describe('SecureStore', () => {
   it('round-trips a secret and leaves no temporary file behind after an atomic write', () => {
     const store = new SecureStore()
-    store.set('accounts', '[1]')
-    store.set('accounts', '[2]')
+    store.set('shared-session', '[1]')
+    store.set('shared-session', '[2]')
 
-    expect(store.get('accounts')).toBe('[2]')
-    expect(store.getStrict('accounts')).toBe('[2]')
-    expect(readdirSync(secretsDir())).toEqual(['accounts.bin'])
+    expect(store.get('shared-session')).toBe('[2]')
+    expect(store.getStrict('shared-session')).toBe('[2]')
+    expect(readdirSync(secretsDir())).toEqual(['shared-session.bin'])
   })
 
   it('reads a secret that cannot be decrypted as null leniently and as an error strictly', () => {
     const store = new SecureStore()
-    store.set('accounts', '[]')
-    writeFileSync(join(secretsDir(), 'accounts.bin'), 'garbage')
+    store.set('shared-session', '[]')
+    writeFileSync(join(secretsDir(), 'shared-session.bin'), 'garbage')
 
-    expect(store.get('accounts')).toBeNull()
-    expect(() => store.getStrict('accounts')).toThrow(new Error('No se pudo descifrar el secreto accounts.'))
+    expect(store.get('shared-session')).toBeNull()
+    expect(() => store.getStrict('shared-session')).toThrow(new Error('No se pudo descifrar el secreto shared-session.'))
   })
 
   it('reads a missing secret as null even strictly', () => {
-    expect(new SecureStore().getStrict('accounts')).toBeNull()
+    expect(new SecureStore().getStrict('shared-session')).toBeNull()
   })
 
   it('refuses a strict read of an existing secret when encryption is unavailable', () => {
     const store = new SecureStore()
-    store.set('accounts', '[]')
+    store.set('shared-session', '[]')
     env.encryption = false
 
-    expect(store.get('accounts')).toBeNull()
-    expect(() => store.getStrict('accounts')).toThrow('El cifrado del sistema no está disponible')
+    expect(store.get('shared-session')).toBeNull()
+    expect(() => store.getStrict('shared-session')).toThrow('El cifrado del sistema no está disponible')
   })
 
-  it('lists the stored secret names that start with a prefix', () => {
+  it('validates every name', () => {
     const store = new SecureStore()
-    expect(store.list('google-tokens.')).toEqual([])
-    store.set('google-tokens.a1', '{}')
-    store.set('google-tokens.b2', '{}')
-    store.set('google-tokens', '{}')
-    store.set('microsoft-account.m1', 'home')
-    writeFileSync(join(secretsDir(), 'google-tokens.c3.bin.123.tmp'), 'partial')
-
-    expect(store.list('google-tokens.').sort()).toEqual(['google-tokens.a1', 'google-tokens.b2'])
-    expect(store.list('microsoft-account.')).toEqual(['microsoft-account.m1'])
-  })
-
-  it('validates every name, including list prefixes', () => {
-    const store = new SecureStore()
-    expect(() => store.list('../x')).toThrow('Invalid secret name')
-    expect(() => store.getStrict('google-tokens.../x')).toThrow('Invalid secret name')
-    expect(() => store.set('google-tokens./x', '{}')).toThrow('Invalid secret name')
+    expect(() => store.getStrict('../x' as SecretName)).toThrow('Invalid secret name')
+    expect(() => store.set('a/x' as SecretName, '{}')).toThrow('Invalid secret name')
   })
 })

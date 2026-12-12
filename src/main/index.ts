@@ -1,18 +1,11 @@
 import { app, BrowserWindow, Menu, Notification, Tray, dialog, ipcMain, nativeImage, screen, shell } from 'electron'
-import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
 import {
   IPC,
   TASK_STATUSES,
-  WEEKDAYS,
-  type Account,
   type ActionResult,
-  type EmailAction,
-  type FolderResult,
-  type FoldersResult,
-  type InboxItem,
   type NodResult,
   type PendingTask,
   type SharedActionResult,
@@ -23,9 +16,8 @@ import {
 import { SecureStore } from './adapters/secureStore'
 import { moveLegacyUserData } from './adapters/legacyUserData'
 import { APP_USER_MODEL_ID } from './adapters/appUserModelId'
-import { MAX_MEETING_LOCATION, MAX_MEETING_TITLE, AndurilService, type AndurilEvents } from './app/andurilService'
-import { AccountRegistry, AccountSettingsSchema, migrateLegacyGoogleTokens } from './app/accounts'
-import { RulesFileStore } from './adapters/rulesStore'
+import { AndurilService, type AndurilEvents } from './app/andurilService'
+import { purgeRemovedData } from './app/removedData'
 import { TasksFileStore } from './adapters/tasksStore'
 import { McpPipeServer } from './adapters/mcpPipe'
 import { SharedCacheFileStore } from './adapters/sharedCacheStore'
@@ -42,8 +34,6 @@ import type { SharedMcpDeps } from './app/mcpSharedTools'
 import { createMcpHandlers } from './app/mcpTools'
 import { mcpDiscoveryFile } from '../mcp/protocol'
 import { MAX_TASK_DESCRIPTION, MAX_TASK_NAME, MAX_TASK_PROJECT, TaskList } from './app/tasks'
-import { GoogleProvider } from './adapters/google/provider'
-import { MicrosoftProvider } from './adapters/microsoft/provider'
 
 const COLLAPSED = { width: 150, height: 180 }
 const EXPANDED = { width: 460, height: 660 }
@@ -140,7 +130,13 @@ function createTray(): void {
       Menu.buildFromTemplate([
         { label: 'Mostrar Anduril', click: () => win?.showInactive() },
         { label: 'Ocultar Anduril', click: () => win?.hide() },
-        { label: 'Revisar ahora', click: () => void service?.refresh() },
+        {
+          label: 'Revisar ahora',
+          click: () => {
+            void nodSync?.refresh()
+            void sharedSync?.refresh()
+          }
+        },
         { type: 'separator' },
         {
           label: process.platform === 'darwin' ? 'Abrir al iniciar sesión' : 'Iniciar con Windows',
@@ -160,12 +156,6 @@ function createTray(): void {
   tray.on('click', () => (win?.isVisible() ? win.hide() : win?.showInactive()))
 }
 
-const SUGGESTION: Record<EmailAction, string> = {
-  save: 'guardar',
-  archive: 'archivar',
-  delete: 'eliminar',
-  reply: 'responder'
-}
 const MAX_TITLE = 80
 const MAX_GROUP_SUBJECTS = 3
 
@@ -174,53 +164,6 @@ const liveNotifications = new Set<Notification>()
 
 function truncate(text: string, max: number): string {
   return text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text
-}
-
-function senderName(from: string): string {
-  return /^\s*"?([^"<]+?)"?\s*</.exec(from)?.[1] ?? from
-}
-
-/** Shows the panel expanded and tells the renderer which email to bring into view (null: just the list). */
-function focusEmail(key: string | null): void {
-  if (!win || win.isDestroyed()) return
-  win.show()
-  win.focus()
-  placeWindow(EXPANDED)
-  send(IPC.focusEmail, key)
-}
-
-/** One notification per poll: the email itself when one arrived, a count when several did. */
-function notifyNewEmails(items: InboxItem[], accounts: Account[]): void {
-  const [first] = items
-  if (!first) return
-  let title: string
-  let body: string
-  let key: string | null
-  if (items.length === 1) {
-    const { email, triage } = first
-    // Plain concatenation: email text is data and never goes through a template or markup.
-    title = truncate(senderName(email.from) + ' · ' + email.subject, MAX_TITLE)
-    body = triage ? triage.summary + '\nSugerencia: ' + SUGGESTION[triage.recommendedAction] : email.snippet
-    const account = accounts.length > 1 ? accounts.find((a) => a.id === email.accountId) : undefined
-    if (account) body += '\n' + account.email
-    key = first.key
-  } else {
-    title = `${items.length} correos nuevos`
-    body = items
-      .slice(0, MAX_GROUP_SUBJECTS)
-      .map((item) => item.email.subject)
-      .join('\n')
-    key = null
-  }
-  const notification = new Notification({ title, body, icon: notificationIcon() })
-  liveNotifications.add(notification)
-  const release = (): void => void liveNotifications.delete(notification)
-  notification.on('click', () => {
-    release()
-    focusEmail(key)
-  })
-  notification.on('close', release)
-  notification.show()
 }
 
 /** One notification per sync: the task when one was assigned, a count when several were. */
@@ -271,122 +214,8 @@ function failure(error: unknown): ActionResult {
   return { ok: false, error: error instanceof Error ? error.message : String(error) }
 }
 
-async function run(fn: () => Promise<void> | void): Promise<ActionResult> {
-  try {
-    await fn()
-    return { ok: true }
-  } catch (error) {
-    return failure(error)
-  }
-}
-
-/** `${accountId}:${messageId}`; Graph message ids are long, so allow room. */
-const ItemKey = z.string().min(1).max(1024)
-const AccountId = z.string().min(1).max(64)
-const ProviderSchema = z.enum(['google', 'microsoft'])
-const ClientId = z.string().max(100)
-const ActionSchema = z.enum(['archive', 'delete', 'save'])
-/** Graph folder ids are long base64 strings, like message ids. */
-const FolderId = z.string().min(1).max(1024)
-/** The service trims it and enforces 1-100 characters with a Spanish message. */
-const FolderName = z.string().max(500)
-const ReplyBody = z.string().min(1).max(50_000)
-const ApiKey = z.string().max(500)
-const Condition = z.string().max(200)
-const RuleInputSchema = z.object({
-  id: z.string().max(64).optional(),
-  name: z.string().max(120),
-  enabled: z.boolean(),
-  action: ActionSchema,
-  conditions: z.object({ from: Condition, subject: Condition, body: Condition }),
-  folder: z.object({ accountId: AccountId, id: FolderId, name: z.string().max(500) }).optional()
-})
-/** Gmail filter ids are short; Outlook rule ids are long base64 strings. */
-const ServerRuleId = z.string().min(1).max(1024)
-const ServerRuleInputSchema = z.object({
-  id: ServerRuleId.optional(),
-  accountId: AccountId,
-  name: z.string().max(120),
-  conditions: z.object({ from: Condition, subject: Condition, body: Condition }),
-  action: z.enum(['archive', 'delete', 'move']),
-  folderId: FolderId.optional(),
-  folderName: z.string().max(500).optional()
-})
-const NewMeetingSchema = z.object({
-  title: z.string().max(MAX_MEETING_TITLE * 2),
-  start: z.string().min(1).max(64),
-  end: z.string().min(1).max(64),
-  location: z
-    .string()
-    .max(MAX_MEETING_LOCATION * 2)
-    .optional(),
-  repeat: z.object({ days: z.array(z.enum(WEEKDAYS)).max(14), until: z.string().max(10) }).optional()
-})
-const ConvertTargetSchema = z
-  .object({ accountId: AccountId, folderId: FolderId.optional(), folderName: z.string().max(500).optional() })
-  .optional()
-
 function registerIpc(svc: AndurilService): void {
-  ipcMain.handle(IPC.getStatus, () => svc.status())
-  ipcMain.handle(IPC.getInbox, () => svc.inboxItems())
   ipcMain.handle(IPC.getMeetings, () => svc.upcomingMeetings())
-  ipcMain.handle(IPC.createMeeting, (_e, accountId: unknown, input: unknown) =>
-    run(async () => {
-      await svc.createMeeting(AccountId.parse(accountId), NewMeetingSchema.parse(input))
-    })
-  )
-  ipcMain.handle(IPC.refresh, () => run(() => svc.refresh()))
-  ipcMain.handle(IPC.addAccount, (_e, provider: unknown) => run(() => svc.addAccount(ProviderSchema.parse(provider))))
-  ipcMain.handle(IPC.removeAccount, (_e, id: unknown) => run(() => svc.removeAccount(AccountId.parse(id))))
-  ipcMain.handle(IPC.setMicrosoftClientId, (_e, id: unknown) => run(() => svc.setMicrosoftClientId(ClientId.parse(id))))
-  ipcMain.handle(IPC.setAnthropicKey, (_e, key: unknown) => run(() => svc.setAnthropicKey(ApiKey.parse(key))))
-  ipcMain.handle(IPC.applyAction, (_e, key: unknown, action: unknown, folderId: unknown) =>
-    run(() => svc.applyAction(ItemKey.parse(key), ActionSchema.parse(action), FolderId.optional().parse(folderId)))
-  )
-  ipcMain.handle(IPC.listFolders, async (_e, accountId: unknown): Promise<FoldersResult> => {
-    try {
-      return { ok: true, folders: await svc.listFolders(AccountId.parse(accountId)) }
-    } catch (error) {
-      return failure(error)
-    }
-  })
-  ipcMain.handle(IPC.createFolder, async (_e, accountId: unknown, name: unknown): Promise<FolderResult> => {
-    try {
-      return { ok: true, folder: await svc.createFolder(AccountId.parse(accountId), FolderName.parse(name)) }
-    } catch (error) {
-      return failure(error)
-    }
-  })
-  ipcMain.handle(IPC.setAccountSettings, (_e, accountId: unknown, settings: unknown) =>
-    run(() => svc.setAccountSettings(AccountId.parse(accountId), AccountSettingsSchema.parse(settings)))
-  )
-  ipcMain.handle(IPC.sendReply, (_e, key: unknown, body: unknown) => run(() => svc.sendReply(ItemKey.parse(key), ReplyBody.parse(body))))
-  ipcMain.handle(IPC.importGoogleClient, () =>
-    run(async () => {
-      const result = await dialog.showOpenDialog({
-        title: 'Selecciona el archivo de cliente OAuth de Google',
-        filters: [{ name: 'JSON', extensions: ['json'] }],
-        properties: ['openFile']
-      })
-      const path = result.filePaths[0]
-      if (result.canceled || !path) throw new Error('No se seleccionó ningún archivo.')
-      svc.importGoogleClient(await readFile(path, 'utf8'))
-    })
-  )
-  ipcMain.handle(IPC.getRules, () => svc.rules())
-  ipcMain.handle(IPC.getRuleActivity, () => svc.ruleActivity())
-  ipcMain.handle(IPC.saveRule, (_e, input: unknown) => run(() => svc.saveRule(RuleInputSchema.parse(input))))
-  ipcMain.handle(IPC.deleteRule, (_e, id: unknown) => run(() => svc.deleteRule(z.string().min(1).max(64).parse(id))))
-  ipcMain.handle(IPC.getServerRules, () => svc.serverRules())
-  ipcMain.handle(IPC.reloadServerRules, () => run(() => svc.loadServerRules()))
-  ipcMain.handle(IPC.saveServerRule, (_e, input: unknown) => run(() => svc.saveServerRule(ServerRuleInputSchema.parse(input))))
-  ipcMain.handle(IPC.deleteServerRule, (_e, accountId: unknown, ruleId: unknown) =>
-    run(() => svc.deleteServerRule(AccountId.parse(accountId), ServerRuleId.parse(ruleId)))
-  )
-  ipcMain.handle(IPC.convertLocalRule, (_e, ruleId: unknown, target: unknown) =>
-    run(() => svc.convertLocalRule(z.string().min(1).max(64).parse(ruleId), ConvertTargetSchema.parse(target)))
-  )
-  ipcMain.handle(IPC.reconnectAccount, (_e, accountId: unknown) => run(() => svc.reconnectAccount(AccountId.parse(accountId))))
   ipcMain.handle(IPC.setExpanded, (_e, expanded: unknown) => {
     placeWindow(expanded === true ? EXPANDED : COLLAPSED)
   })
@@ -520,17 +349,14 @@ if (legacy.kind === 'failed') {
     createWindow()
     createTray()
 
+    try {
+      purgeRemovedData(app.getPath('userData'))
+    } catch (error) {
+      console.error('Could not delete the data of the removed mail accounts:', error)
+    }
     const store = new SecureStore()
-    const accounts = new AccountRegistry(store)
-    const google = new GoogleProvider(store)
     const events: AndurilEvents = {
-      inboxChanged: (items) => send(IPC.inboxChanged, items),
       meetingsChanged: (meetings) => send(IPC.meetingsChanged, meetings),
-      statusChanged: (status) => send(IPC.statusChanged, status),
-      rulesChanged: (rules) => send(IPC.rulesChanged, rules),
-      activityChanged: (activity) => send(IPC.ruleActivityChanged, activity),
-      serverRulesChanged: (rules) => send(IPC.serverRulesChanged, rules),
-      newEmails: (items) => notifyNewEmails(items, service?.status().accounts ?? []),
       reminder: (alert) => {
         send(IPC.reminder, alert)
         win?.showInactive()
@@ -542,16 +368,7 @@ if (legacy.kind === 'failed') {
         }).show()
       }
     }
-    service = new AndurilService({
-      store,
-      events,
-      rules: new RulesFileStore(),
-      accounts,
-      providers: { google, microsoft: new MicrosoftProvider(store) },
-      migrate: async () => {
-        await migrateLegacyGoogleTokens({ store, accounts, fetchEmail: (tokens) => google.emailForTokens(tokens) })
-      }
-    })
+    service = new AndurilService({ events })
     registerIpc(service)
     const tasks = new TaskList(new TasksFileStore())
     const svc = service

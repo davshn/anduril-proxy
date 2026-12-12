@@ -41,19 +41,7 @@ async function connectClient(withAnduril: boolean): Promise<{ client: Client; re
   const repo = new MemoryRepo()
   if (withAnduril) {
     const tasks = new TaskList(repo, { newId: () => 't1', now: () => new Date('2026-11-26T12:00:00Z') })
-    const service = {
-      status: () => ({ accounts: [], hasGoogleClient: false, hasMicrosoftClient: false, hasAnthropicKey: false }),
-      inboxItems: () => [],
-      upcomingMeetings: () => [],
-      rules: () => [],
-      serverRules: () => [],
-      listFolders: async () => [],
-      applyAction: async () => undefined,
-      sendReply: async () => undefined,
-      createMeeting: async () => Promise.reject(new Error('unused')),
-      saveRule: async () => undefined,
-      saveServerRule: async () => undefined
-    }
+    const service = { upcomingMeetings: () => [] }
     pipe = new McpPipeServer(
       createMcpHandlers({
         service,
@@ -83,18 +71,15 @@ describe('the MCP bridge', () => {
     const { client } = await connectClient(false)
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([...MCP_TOOL_NAMES].sort())
-    expect(tools.find((t) => t.name === 'get_inbox')?.annotations?.readOnlyHint).toBe(true)
+    expect(tools.find((t) => t.name === 'get_meetings')?.annotations?.readOnlyHint).toBe(true)
     expect(tools.find((t) => t.name === 'delete_task')?.annotations?.destructiveHint).toBe(true)
-    for (const name of ['archive_email', 'delete_email', 'move_email', 'reply_email', 'create_rule', 'create_server_rule']) {
-      expect(tools.find((t) => t.name === name)?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true })
-    }
-    expect(tools.find((t) => t.name === 'create_meeting')?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false })
-    expect(tools.some((t) => /account|key|client|setting/i.test(t.name))).toBe(false)
-    // Every tool that changes mail or rules tells the model to ask the user first.
+    expect(tools.some((t) => /account|key|client|setting|email|inbox|rule|folder/i.test(t.name))).toBe(false)
+    // Every tool that deletes tells the model to ask the user first.
     for (const tool of tools.filter((t) => t.annotations?.destructiveHint)) {
       expect(tool.description, tool.name).toMatch(/Confirm with the user first/)
     }
-    expect(client.getInstructions()).toMatch(/send, archive, delete and move mail/)
+    expect(client.getInstructions()).toMatch(/upcoming meetings Nod wrote/)
+    expect(client.getInstructions()).not.toMatch(/archive|reply|mail/i)
   })
 
   it('creates a task in Anduril and returns it as JSON', async () => {
@@ -106,8 +91,8 @@ describe('the MCP bridge', () => {
     const listed = await client.callTool({ name: 'list_tasks', arguments: {} })
     expect(listed.isError).toBeFalsy()
     expect(JSON.parse(text(listed))).toHaveLength(1)
-    const status = await client.callTool({ name: 'get_status' })
-    expect(JSON.parse(text(status))).toEqual({ accounts: [], canTriage: false })
+    const meetings = await client.callTool({ name: 'get_meetings', arguments: {} })
+    expect(JSON.parse(text(meetings))).toEqual([])
   })
 
   it('returns a tool failure as an error result Claude can read', async () => {

@@ -6,25 +6,16 @@ import { petArtNames, type Pose } from './petArt'
 export type { Pose }
 
 export interface PoseState {
-  /** The status carries an error. */
+  /** Nod's vault could not be synced. */
   hasError: boolean
   /** A meeting reminder is showing. */
   reminder: boolean
-  /** Some email still waits for Claude's triage. */
-  triaging: boolean
-  /** Unread mail is waiting. */
-  unread: boolean
-  /** An action or reply just succeeded. */
-  celebrating: boolean
 }
 
-/** Her pose, by priority: error > reminder > triage > unread mail > a success > idle. */
+/** Her pose, by priority: error > reminder > idle. */
 export function petPose(s: PoseState): Pose {
   if (s.hasError) return 'error'
   if (s.reminder) return 'necesita'
-  if (s.triaging) return 'trabajando'
-  if (s.unread) return 'necesita'
-  if (s.celebrating) return 'terminado'
   return 'base'
 }
 
