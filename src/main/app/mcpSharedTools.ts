@@ -141,9 +141,10 @@ export function createSharedMcpHandlers(deps: SharedMcpDeps): Record<SharedToolN
       return { left: listId }
     },
     save_shared_task: async (args) => {
+      const input = parse('save_shared_task', args)
       const snapshot = snapshotNow()
       // Claude often sends only what changes; the rest of an edited task keeps its value.
-      const task = sharedTaskInput(snapshot, parse('save_shared_task', args), MESSAGES)
+      const task = sharedTaskInput(snapshot, input, MESSAGES)
       const before = new Set(snapshot.tasks.map((t) => t.id))
       const after = await run({ type: 'saveTask', task })
       // A new task is the one whose id was not there before.

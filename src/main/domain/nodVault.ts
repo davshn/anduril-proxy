@@ -173,10 +173,13 @@ export function renderShared(snapshot: SharedSnapshot | null): string {
       const people = snapshot.members
         .filter((m) => m.listId === list.id && m.acceptedAt !== null)
         .sort((a, b) => a.addedAt.localeCompare(b.addedAt))
-        .map((m) => (nameOf(m.email) ? `${oneLine(nameOf(m.email))} <${m.email}>` : m.email))
+        .map((m) => (nameOf(m.email) ? `${oneLine(nameOf(m.email))} <${oneLine(m.email)}>` : oneLine(m.email)))
       const tasks = snapshot.tasks
         .filter((task) => task.listId === list.id)
-        .map((task) => `- ${task.id} | ${task.status} | ${oneLine(task.name)} | ${task.assigneeEmail ?? ''} | ${oneLine(task.description)}`)
+        .map(
+          (task) =>
+            `- ${task.id} | ${task.status} | ${oneLine(task.name)} | ${oneLine(task.assigneeEmail ?? '')} | ${oneLine(task.description)}`
+        )
       return [`## ${oneLine(list.name)} | ${list.id}`, '', `Miembros: ${people.join(', ')}`, '', ...tasks, '']
     })
   return [
