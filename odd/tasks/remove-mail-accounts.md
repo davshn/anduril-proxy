@@ -15,13 +15,16 @@ Branch: refactor/remove-mail-accounts. Delivery: ask-on-risk. Runner: Vitest (`n
 
 ## Tasks
 
-- T1 (S1, S2, S3) remove providers, accounts, triage and rules from the main process; slim AndurilService to Nod meetings and reminders. Route: inline. Status: pending.
-- T2 (S1, S2, S3, S4) remove the mail, rules and account UI, IPC and MCP tools. Route: inline. Status: pending.
-- T3 (S5) purge the removed secrets and rules.json on start, test-first. Route: inline. Status: pending.
-- T4 (S6, S7) dependencies, README, full checks. Route: inline. Status: pending.
+- T1 (S1, S2, S3) remove providers, accounts, triage and rules from the main process; slim AndurilService to Nod meetings and reminders. Route: inline. Status: done (c882b5e).
+- T2 (S1, S2, S3, S4) remove the mail, rules and account UI, IPC and MCP tools. Route: inline. Status: done (c882b5e).
+- T3 (S5) purge the removed secrets and rules.json on start, test-first. Route: inline. Status: done (e46a8c3, 0f6d4ae).
+- T4 (S6, S7) dependencies, README, full checks. Route: inline (README by a delegated writer, context backstop). Status: done (7088f64, cb2964d).
 
 ## Log
 
 - L1 (2026-12-11) User: "bueno ya podemos eliminar la integracion de anduril con gmail, ya nod hace eso"
 - L2 (2026-12-11) Scope chosen: "Google y Outlook". Plan approved: "Sí, y borra tokens".
 - L3 Route: inline, one coherent removal across shared files; no writer trigger (units share types.ts, index.ts and App.tsx).
+- L4 RED/GREEN: tests/removedData.test.ts failed first (module missing), then 4/4 passed; the verifier's purge edge cases (unreadable secrets folder, undeletable entry, crash leftovers) failed 3/7, then 7/7 after 0f6d4ae.
+- L5 Independent verifier (sonnet): S1-S7 pass, no blockers; purge nits fixed in 0f6d4ae. Checks: npm test 211 passed, typecheck, build, lint, format:check all clean.
+- L6 Risk: items 1 (deletes stored secrets and rules.json) and 5 (dependencies removed). Engram mirror pending: mem_current_project resolved the main checkout, not this worktree.
