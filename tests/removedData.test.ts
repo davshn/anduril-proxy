@@ -66,6 +66,31 @@ describe('purgeRemovedData', () => {
     expect(purgeRemovedData(join(userData, 'missing'))).toEqual([])
   })
 
+  it('deletes the half-written copies a crash left of a removed secret', () => {
+    write(join(userData, 'secrets', 'google-tokens.a1.bin.123.4f1c.tmp'))
+    write(join(userData, 'secrets', 'shared-session.bin.123.9a2b.tmp'))
+
+    expect(purgeRemovedData(userData)).toEqual(['secrets/google-tokens.a1.bin.123.4f1c.tmp'])
+    expect(readdirSync(join(userData, 'secrets'))).toEqual(['shared-session.bin.123.9a2b.tmp'])
+  })
+
+  it('still deletes the rest when the secrets folder cannot be read', () => {
+    write(join(userData, 'secrets'))
+    write(join(userData, 'rules.json'))
+
+    expect(purgeRemovedData(userData)).toEqual(['rules.json'])
+    expect(existsSync(join(userData, 'rules.json'))).toBe(false)
+  })
+
+  it('goes on with the other files when one cannot be deleted', () => {
+    mkdirSync(join(userData, 'secrets', 'accounts.bin'), { recursive: true })
+    write(join(userData, 'secrets', 'anthropic-key.bin'))
+    write(join(userData, 'rules.json'))
+
+    expect(purgeRemovedData(userData).sort()).toEqual(['rules.json', 'secrets/anthropic-key.bin'])
+    expect(existsSync(join(userData, 'secrets', 'anthropic-key.bin'))).toBe(false)
+  })
+
   it('never deletes a secret whose name only looks like a removed one', () => {
     write(join(userData, 'secrets', 'accounts-backup.bin'))
     write(join(userData, 'secrets', 'shared-session.bin'))
