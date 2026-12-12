@@ -117,6 +117,8 @@ export type SharedAction =
 
 /** The shared lists after a change, also when it failed. */
 export interface SharedActionResult extends ActionResult {
+  /** True when the change could not reach the lists (no session, no connection): it may work later. */
+  retry?: boolean
   state: SharedState
 }
 
