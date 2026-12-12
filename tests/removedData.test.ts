@@ -93,9 +93,16 @@ describe('purgeRemovedData', () => {
 
   it('never deletes a secret whose name only looks like a removed one', () => {
     write(join(userData, 'secrets', 'accounts-backup.bin'))
+    write(join(userData, 'secrets', 'google-tokens..bin'))
+    write(join(userData, 'secrets', 'microsoft-account..bin'))
     write(join(userData, 'secrets', 'shared-session.bin'))
 
     expect(purgeRemovedData(userData)).toEqual([])
-    expect(readdirSync(join(userData, 'secrets')).sort()).toEqual(['accounts-backup.bin', 'shared-session.bin'])
+    expect(readdirSync(join(userData, 'secrets')).sort()).toEqual([
+      'accounts-backup.bin',
+      'google-tokens..bin',
+      'microsoft-account..bin',
+      'shared-session.bin'
+    ])
   })
 })
