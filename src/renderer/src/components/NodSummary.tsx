@@ -1,6 +1,6 @@
 import type { NodSummary as Summary } from '@shared/types'
 
-/** Nod's daily mail summary, on top of the mail tab. Shown as text: Nod's words are never HTML. */
+/** Nod's daily mail summary, the whole mail tab. Shown as text: Nod's words are never HTML. */
 export function NodSummary({ summary }: { summary: Summary }): React.JSX.Element {
   const updated = summary.updatedAt
     ? new Date(summary.updatedAt).toLocaleString([], {
