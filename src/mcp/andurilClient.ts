@@ -4,7 +4,7 @@ import { MCP_MAX_LINE, McpDiscoverySchema, type McpDiscovery, type McpResponse }
 
 export const ANDURIL_CLOSED = 'Anduril no está abierta. Ábrela en este equipo y vuelve a intentarlo.'
 
-/** The slowest tool asks Gmail or Outlook for folders; past this the call is given up. */
+/** The slowest tool syncs the shared lists with Supabase; past this the call is given up. */
 const TIMEOUT_MS = 30_000
 
 function readDiscovery(file: string): McpDiscovery {

@@ -1,20 +1,10 @@
 import { app, safeStorage } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export type SecretName =
-  | 'anthropic-key'
-  | 'accounts'
-  | 'google-client'
-  /** Legacy single-account Google tokens, migrated to per-account names on startup. */
-  | 'google-tokens'
-  | `google-tokens.${string}`
-  | 'microsoft-client'
-  | 'microsoft-cache'
-  | `microsoft-account.${string}`
-  /** The Supabase session for shared lists (see app/sharedAuth.ts). */
-  | 'shared-session'
+/** The Supabase session for shared lists (see app/sharedAuth.ts). */
+export type SecretName = 'shared-session'
 
 const SAFE_NAME = /^[a-z0-9][a-z0-9.-]*$/i
 const EXTENSION = '.bin'
@@ -90,15 +80,5 @@ export class SecureStore {
 
   has(name: SecretName): boolean {
     return this.get(name) !== null
-  }
-
-  /** Names of the stored secrets that start with `prefix`, e.g. `google-tokens.`. */
-  list(prefix: string): SecretName[] {
-    checkName(prefix)
-    if (!existsSync(this.dir)) return []
-    return readdirSync(this.dir)
-      .filter((file) => file.endsWith(EXTENSION))
-      .map((file) => file.slice(0, -EXTENSION.length))
-      .filter((name) => name.startsWith(prefix) && SAFE_NAME.test(name)) as SecretName[]
   }
 }

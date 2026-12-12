@@ -1,193 +1,9 @@
 /** Types shared by the main process, the preload bridge and the renderer. */
 
-export type EmailAction = 'reply' | 'archive' | 'delete' | 'save'
-
-export type ProviderKind = 'google' | 'microsoft'
-
-/** How many days back Anduril looks for unread mail. */
-export type InboxWindowDays = 2 | 7 | 30
-
-export const INBOX_WINDOW_DAYS: readonly InboxWindowDays[] = [2, 7, 30]
-
-/** Which unread mail Anduril reviews for one account. */
-export interface AccountSettings {
-  /**
-   * Gmail: also review the Promotions and Social tabs.
-   * Outlook: also review the "Other" tab of Focused Inbox.
-   */
-  includeCategories: boolean
-  windowDays: InboxWindowDays
-}
-
-export const DEFAULT_ACCOUNT_SETTINGS: AccountSettings = { includeCategories: false, windowDays: 2 }
-
-/** A connected mailbox. `id` is an opaque randomUUID assigned when the account is added. */
-export interface Account {
-  id: string
-  provider: ProviderKind
-  email: string
-  settings: AccountSettings
-  /**
-   * Runtime status, never stored: the account was connected before Anduril asked for the rule
-   * or calendar write permissions, so it must sign in again ("Reconectar") before its rules
-   * can be managed or meetings added to its calendar. Also set with `signInExpired`.
-   */
-  needsReconnect?: boolean
-  /**
-   * Runtime status, never stored: the provider rejects the account's stored sign-in (expired or
-   * revoked), so mail, calendar and rules all wait for "Reconectar".
-   */
-  signInExpired?: boolean
-}
-
-/** A Gmail user label or an Outlook mail folder. `name` shows nesting as `Parent/Child`. */
-export interface MailFolder {
-  id: string
-  name: string
-}
-
-/** Where a local save rule moves mail: a folder of one account. */
-export interface RuleFolder {
-  accountId: string
-  id: string
-  name: string
-}
-
-export interface EmailSummary {
-  /** The provider's message id; unique only within its account. */
-  id: string
-  accountId: string
-  threadId: string
-  from: string
-  /** Where a reply goes: the Reply-To header when present, otherwise From. */
-  replyTo: string
-  subject: string
-  snippet: string
-  /** ISO 8601 timestamp. */
-  receivedAt: string
-  /** An https link that opens this message in the provider's web mail, when known. */
-  webLink?: string
-}
-
-export interface ReplyOption {
-  label: string
-  body: string
-}
-
-export interface Triage {
-  summary: string
-  recommendedAction: EmailAction
-  reason: string
-  replies: ReplyOption[]
-}
-
-export type RuleAction = Exclude<EmailAction, 'reply'>
-
-/** Case-insensitive "contains" checks; an empty string means no condition on that field. */
-export interface RuleConditions {
-  from: string
-  subject: string
-  body: string
-}
-
-/**
- * A local rule. `save` means "move to `folder`", and then the rule only acts on mail of the
- * folder's account. A `save` rule stored before folders existed has no folder and archives.
- */
-export interface Rule {
-  id: string
-  name: string
-  enabled: boolean
-  conditions: RuleConditions
-  action: RuleAction
-  folder?: RuleFolder
-}
-
-/** A rule as the user edits it; without `id` it is a new rule. A `save` rule needs `folder`. */
-export interface RuleInput {
-  id?: string
-  name: string
-  enabled: boolean
-  conditions: RuleConditions
-  action: RuleAction
-  folder?: RuleFolder
-}
-
-/** What a rule in Gmail or Outlook does with matching mail. */
-export type ServerRuleAction = 'archive' | 'delete' | 'move'
-
-/** A rule to create on an account. `move` needs `folderId`; `folderName` is for display. */
-export interface NewServerRule {
-  name: string
-  conditions: RuleConditions
-  action: ServerRuleAction
-  folderId?: string
-  folderName?: string
-  /** False for an Outlook rule turned off in Outlook; absent means on. Gmail filters are always on. */
-  enabled?: boolean
-}
-
-/**
- * A Gmail filter or an Outlook inbox rule. When `managedByAnduril` is false Anduril could not map
- * it (it was made outside Anduril with other conditions or actions): it is read-only and can
- * only be deleted. Gmail filters have no name, so theirs is generated from the conditions.
- */
-export interface ServerRule extends NewServerRule {
-  id: string
-  accountId: string
-  managedByAnduril: boolean
-}
-
-/** A server rule as the user edits it; with `id` it replaces that rule (remove, then create). */
-export interface ServerRuleInput extends NewServerRule {
-  id?: string
-  accountId: string
-}
-
-/** The server rules of one connected account. */
-export interface AccountRules {
-  accountId: string
-  rules: ServerRule[]
-  /** False until the first list of this account finished. */
-  loaded: boolean
-  /** The account lacks the rule permission and must be reconnected. */
-  needsReconnect: boolean
-  error?: string
-}
-
-/** Where "Pasar a una cuenta…" creates a local rule; a local save rule with a folder needs none. */
-export interface ConvertTarget {
-  accountId: string
-  folderId?: string
-  folderName?: string
-}
-
-/** One action a rule took (or tried to take) on an email. */
-export interface RuleActivity {
-  id: string
-  ruleName: string
-  /** The action actually taken: an old `save` rule without a folder records `archive`. */
-  action: RuleAction
-  /** The destination folder of a `save` action. */
-  folderName?: string
-  from: string
-  subject: string
-  /** ISO 8601 timestamp. */
-  at: string
-  error?: string
-}
-
-export interface InboxItem {
-  /** Unique across accounts: `${accountId}:${email.id}`. IPC actions address emails by this key. */
-  key: string
-  email: EmailSummary
-  triage: Triage | null
-  triageError?: string
-}
-
 export interface Meeting {
-  /** Unique across accounts: `${accountId}:${providerEventId}`. */
+  /** Unique across sources. */
   id: string
+  /** The source that sent it, such as Nod's vault (`NOD_SOURCE`). */
   accountId: string
   title: string
   /** ISO 8601 timestamp. */
@@ -198,27 +14,6 @@ export interface Meeting {
   link?: string
 }
 
-/** A meeting to add to an account's primary calendar. Times are ISO 8601 instants. */
-export interface NewMeeting {
-  title: string
-  start: string
-  end: string
-  location?: string
-  /** Makes it a weekly series. Without it the meeting happens once. */
-  repeat?: WeeklyRepeat
-}
-
-/** Days of the week in calendar (RFC 5545) codes, Monday first. */
-export const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const
-export type Weekday = (typeof WEEKDAYS)[number]
-
-/** A meeting that repeats every week on `days`, local time, until `until` inclusive. */
-export interface WeeklyRepeat {
-  days: Weekday[]
-  /** Local date `YYYY-MM-DD` of the last day the series may fall on. */
-  until: string
-}
-
 export interface ReminderAlert {
   key: string
   meeting: Meeting
@@ -226,14 +21,6 @@ export interface ReminderAlert {
   thresholdMinutes: number
   /** Whole minutes left until the meeting starts when the alert fired. */
   minutesUntil: number
-}
-
-export interface AppStatus {
-  accounts: Account[]
-  hasGoogleClient: boolean
-  hasMicrosoftClient: boolean
-  hasAnthropicKey: boolean
-  lastError?: string
 }
 
 export interface ActionResult {
@@ -361,7 +148,7 @@ export interface PendingTaskInput {
   project: string
 }
 
-/** The `accountId` of every meeting read from Nod's vault. No account id has this form. */
+/** The `accountId` of every meeting read from Nod's vault. */
 export const NOD_SOURCE = 'nod'
 
 /** Nod's daily mail summary, read from `Nod/Correo.md` in the vault. Plain text, never HTML. */
@@ -396,53 +183,9 @@ export interface TasksResult extends ActionResult {
   tasks: PendingTask[]
 }
 
-export interface FoldersResult extends ActionResult {
-  folders?: MailFolder[]
-}
-
-export interface FolderResult extends ActionResult {
-  folder?: MailFolder
-}
-
 export interface AndurilApi {
-  getStatus(): Promise<AppStatus>
-  importGoogleClient(): Promise<ActionResult>
-  setMicrosoftClientId(clientId: string): Promise<ActionResult>
-  addAccount(provider: ProviderKind): Promise<ActionResult>
-  removeAccount(accountId: string): Promise<ActionResult>
-  setAnthropicKey(key: string): Promise<ActionResult>
-  getInbox(): Promise<InboxItem[]>
   getMeetings(): Promise<Meeting[]>
-  /**
-   * Adds a meeting to the account's primary calendar, then reads that calendar again. The title
-   * must not be blank and the end must come after the start.
-   */
-  createMeeting(accountId: string, input: NewMeeting): Promise<ActionResult>
-  refresh(): Promise<ActionResult>
-  /** `save` moves the email to `folderId`, which it requires. */
-  applyAction(key: string, action: Exclude<EmailAction, 'reply'>, folderId?: string): Promise<ActionResult>
-  listFolders(accountId: string): Promise<FoldersResult>
-  /** The name is trimmed and must be 1-100 characters; `/` nests Gmail labels. */
-  createFolder(accountId: string, name: string): Promise<FolderResult>
-  /** Saves the account's inbox settings, then reviews that account's inbox again with them. */
-  setAccountSettings(accountId: string, settings: AccountSettings): Promise<ActionResult>
-  sendReply(key: string, body: string): Promise<ActionResult>
   setExpanded(expanded: boolean): Promise<void>
-  getRules(): Promise<Rule[]>
-  saveRule(input: RuleInput): Promise<ActionResult>
-  deleteRule(id: string): Promise<ActionResult>
-  getRuleActivity(): Promise<RuleActivity[]>
-  /** The cached server rules of every connected account. */
-  getServerRules(): Promise<AccountRules[]>
-  /** Lists every account's server rules again. */
-  reloadServerRules(): Promise<ActionResult>
-  /** Creates a rule on its account, or replaces the rule `id` (remove, then create). */
-  saveServerRule(input: ServerRuleInput): Promise<ActionResult>
-  deleteServerRule(accountId: string, ruleId: string): Promise<ActionResult>
-  /** Creates the server rule that replaces a local rule, then deletes the local one. */
-  convertLocalRule(ruleId: string, target?: ConvertTarget): Promise<ActionResult>
-  /** Signs in again to the same account to grant the rule and calendar write permissions. */
-  reconnectAccount(accountId: string): Promise<ActionResult>
   getTasks(): Promise<TasksResult>
   /** Adds a task, or edits task `input.id`. The name must not be blank. */
   saveTask(input: PendingTaskInput): Promise<TasksResult>
@@ -468,48 +211,17 @@ export interface AndurilApi {
   onNodChanged(listener: (status: NodStatus) => void): () => void
   /** Writes one change with the signed-in session, then syncs. */
   sharedAction(action: SharedAction): Promise<SharedActionResult>
-  onServerRulesChanged(listener: (rules: AccountRules[]) => void): () => void
-  onRulesChanged(listener: (rules: Rule[]) => void): () => void
   /** Tasks changed outside the window, through the MCP bridge. */
   onTasksChanged(listener: (tasks: PendingTask[]) => void): () => void
-  onRuleActivityChanged(listener: (activity: RuleActivity[]) => void): () => void
-  onInboxChanged(listener: (items: InboxItem[]) => void): () => void
   onMeetingsChanged(listener: (meetings: Meeting[]) => void): () => void
   onReminder(listener: (alert: ReminderAlert) => void): () => void
-  onStatusChanged(listener: (status: AppStatus) => void): () => void
-  /** A new-mail notification was clicked: show that email, or just the mail list (null) for a group. */
-  onFocusEmail(listener: (key: string | null) => void): () => void
   /** A shared-task notification was clicked: show the shared lists. */
   onFocusShared(listener: () => void): () => void
 }
 
 export const IPC = {
-  getStatus: 'anduril:get-status',
-  importGoogleClient: 'anduril:import-google-client',
-  setMicrosoftClientId: 'anduril:set-microsoft-client-id',
-  addAccount: 'anduril:add-account',
-  removeAccount: 'anduril:remove-account',
-  setAnthropicKey: 'anduril:set-anthropic-key',
-  getInbox: 'anduril:get-inbox',
   getMeetings: 'anduril:get-meetings',
-  createMeeting: 'anduril:create-meeting',
-  refresh: 'anduril:refresh',
-  applyAction: 'anduril:apply-action',
-  listFolders: 'anduril:list-folders',
-  createFolder: 'anduril:create-folder',
-  setAccountSettings: 'anduril:set-account-settings',
-  sendReply: 'anduril:send-reply',
   setExpanded: 'anduril:set-expanded',
-  getRules: 'anduril:get-rules',
-  saveRule: 'anduril:save-rule',
-  deleteRule: 'anduril:delete-rule',
-  getRuleActivity: 'anduril:get-rule-activity',
-  getServerRules: 'anduril:get-server-rules',
-  reloadServerRules: 'anduril:reload-server-rules',
-  saveServerRule: 'anduril:save-server-rule',
-  deleteServerRule: 'anduril:delete-server-rule',
-  convertLocalRule: 'anduril:convert-local-rule',
-  reconnectAccount: 'anduril:reconnect-account',
   getTasks: 'anduril:get-tasks',
   saveTask: 'anduril:save-task',
   setTaskStatus: 'anduril:set-task-status',
@@ -526,14 +238,8 @@ export const IPC = {
   setNodRepo: 'anduril:set-nod-repo',
   syncNod: 'anduril:sync-nod',
   nodChanged: 'anduril:nod-changed',
-  serverRulesChanged: 'anduril:server-rules-changed',
-  rulesChanged: 'anduril:rules-changed',
   tasksChanged: 'anduril:tasks-changed',
-  ruleActivityChanged: 'anduril:rule-activity-changed',
-  inboxChanged: 'anduril:inbox-changed',
   meetingsChanged: 'anduril:meetings-changed',
   reminder: 'anduril:reminder',
-  statusChanged: 'anduril:status-changed',
-  focusEmail: 'anduril:focus-email',
   focusShared: 'anduril:focus-shared'
 } as const
