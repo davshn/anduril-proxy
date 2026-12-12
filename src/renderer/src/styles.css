@@ -463,10 +463,11 @@ textarea {
   text-align: center;
 }
 
-/* ---------- Nod's daily mail summary, on top of the mail tab ---------- */
+/* ---------- Nod's daily mail summary, the whole mail tab ---------- */
 
 .nod-summary {
-  margin: 4px 0 12px;
+  box-sizing: border-box;
+  min-height: 100%;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -491,8 +492,6 @@ textarea {
 
 .nod-summary__text {
   margin: 8px 0 0;
-  max-height: 240px;
-  overflow-y: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
