@@ -1,17 +1,29 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { Meeting, NodStatus, PendingTask, PendingTaskInput, TaskStatus } from '@shared/types'
+import type {
+  Meeting,
+  NodStatus,
+  PendingTask,
+  PendingTaskInput,
+  SharedAction,
+  SharedActionResult,
+  SharedState,
+  TaskStatus
+} from '@shared/types'
 import {
   MAIL_FILE,
   MEETINGS_FILE,
   NOD_FOLDER,
   REQUESTS_FILE,
+  SHARED_FILE,
   TASKS_FILE,
   parseMeetings,
   parseRequests,
+  renderShared,
   renderTasks,
   type TaskRequest
 } from '../domain/nodVault'
+import { sharedTaskInput, type SharedTaskMessages } from './sharedTaskInput'
 
 /** Runs `git <args>` in `cwd` and returns its output; throws with git's message when it fails. */
 export type GitRunner = (args: string[], cwd: string) => Promise<string>
@@ -37,6 +49,12 @@ export interface NodTasks {
   setStatus(id: string, status: TaskStatus): PendingTask[]
 }
 
+/** The shared lists, through the same changes the screens and Claude use. */
+export interface NodShared {
+  state(): SharedState
+  apply(action: SharedAction): Promise<SharedActionResult>
+}
+
 export interface NodSyncDeps {
   git: GitRunner
   /** Anduril's own clone of the vault. It is rebuilt from the remote, so it may be deleted. */
@@ -44,6 +62,7 @@ export interface NodSyncDeps {
   config: NodConfigRepository
   state: NodStateRepository
   tasks: NodTasks
+  shared?: NodShared
   meetingsChanged(meetings: Meeting[]): void
   tasksChanged(tasks: PendingTask[]): void
   changed(status: NodStatus): void
@@ -57,6 +76,21 @@ const MAX_SUMMARY = 200_000
 /** Enough for years of requests; the oldest ids go first. */
 const MAX_APPLIED = 5000
 const COMMIT_IDENTITY = ['-c', 'user.name=Anduril', '-c', 'user.email=anduril@localhost']
+/** The files Anduril writes for Nod to read. */
+const WRITTEN = [TASKS_FILE, SHARED_FILE]
+
+const SHARED_MESSAGES: SharedTaskMessages = {
+  unknownTask: `Esa tarea compartida no existe. Mira los ids en ${SHARED_FILE}.`,
+  unknownList: `Esa lista compartida no existe o no la aceptaste. Mira los ids en ${SHARED_FILE}.`,
+  needsListAndName: 'Una tarea compartida nueva necesita lista y nombre.',
+  ambiguousAssignee: (query, people) => `Más de un miembro coincide con "${query}": ${people}.`,
+  unknownAssignee: (list, query, people) =>
+    `Ningún miembro de "${list}" que aceptó la invitación coincide con "${query}". Miembros: ${people}.`
+}
+const NO_SHARED_SESSION = 'Anduril no tiene sesión en las listas compartidas; lo aplicará cuando la tenga.'
+
+/** A shared request that could not reach the lists: it stays in Pedidos.md and runs on a later sync. */
+class TryLater extends Error {}
 
 const REPO_URL = /^(https:\/\/[^\s]+|git@[\w.-]+:[\w./~-]+)$/
 
@@ -164,7 +198,7 @@ export class NodSync {
     const updatedAt = summaryText === null ? '' : (await git(['log', '-1', '--format=%cI', '--', MAIL_FILE], dir).catch(() => '')).trim()
     this.publishMeetings()
     try {
-      problems.push(...this.applyRequests(this.read(REQUESTS_FILE) ?? ''))
+      problems.push(...(await this.applyRequests(this.read(REQUESTS_FILE) ?? '')))
     } catch (error) {
       problems.push(message(error))
     }
@@ -206,28 +240,38 @@ export class NodSync {
     }
   }
 
-  /** Applies each request not applied before. A request that fails is not tried again. */
-  private applyRequests(text: string): string[] {
+  /**
+   * Applies each request not applied before. A request that fails is not tried again, except a
+   * shared one that could not reach the lists, which waits for a later sync.
+   */
+  private async applyRequests(text: string): Promise<string[]> {
     const applied = this.deps.state.load()
     const done = new Set(applied)
     // Also once when Nod wrote the same id twice in the file.
     const fresh = parseRequests(text).filter((request) => !done.has(request.id) && done.add(request.id))
     if (fresh.length === 0) return []
     const problems: string[] = []
+    let localChanged = false
     for (const request of fresh) {
       try {
-        this.apply(request)
+        if (request.kind === 'create' || request.kind === 'edit' || request.kind === 'status') {
+          localChanged = true
+          this.apply(request)
+        } else {
+          await this.applyShared(request)
+        }
       } catch (error) {
         problems.push(`Pedido ${request.id}: ${message(error)}`)
+        if (error instanceof TryLater) continue
       }
       applied.push(request.id)
     }
     this.deps.state.save(applied.slice(-MAX_APPLIED))
-    this.deps.tasksChanged(this.deps.tasks.list())
+    if (localChanged) this.deps.tasksChanged(this.deps.tasks.list())
     return problems
   }
 
-  private apply(request: TaskRequest): void {
+  private apply(request: TaskRequest & { kind: 'create' | 'edit' | 'status' }): void {
     const { tasks } = this.deps
     if (request.kind === 'create') tasks.save({ name: request.name, project: request.project, description: request.description })
     else if (request.kind === 'edit')
@@ -235,20 +279,39 @@ export class NodSync {
     else tasks.setStatus(request.taskId, request.status)
   }
 
-  /** Writes `Nod/Pendientes.md` when the tasks changed, commits it, and pushes what is not pushed. */
+  private async applyShared(request: TaskRequest & { kind: 'shared-create' | 'shared-edit' | 'shared-status' }): Promise<void> {
+    const snapshot = this.deps.shared?.state().snapshot
+    if (!this.deps.shared || !snapshot) throw new TryLater(NO_SHARED_SESSION)
+    const action: SharedAction =
+      request.kind === 'shared-status'
+        ? { type: 'setTaskStatus', taskId: request.taskId, status: request.status }
+        : {
+            type: 'saveTask',
+            task: sharedTaskInput(
+              snapshot,
+              request.kind === 'shared-create'
+                ? { listId: request.listId, name: request.name, assignee: request.assignee, description: request.description }
+                : { id: request.taskId, name: request.name, assignee: request.assignee, description: request.description },
+              SHARED_MESSAGES
+            )
+          }
+    const result = await this.deps.shared.apply(action)
+    if (result.ok) return
+    const error = result.error ?? 'No se guardó el cambio.'
+    throw result.retry ? new TryLater(error) : new Error(error)
+  }
+
+  /**
+   * Writes `Nod/Pendientes.md` and `Nod/Compartidas.md` when they changed, commits them, and
+   * pushes what is not pushed.
+   */
   private async pushTasks(): Promise<void> {
     const { git, dir } = this.deps
-    const text = renderTasks(this.deps.tasks.list())
-    const existing = this.read(TASKS_FILE)
-    if (existing === null || !sameText(existing, text)) {
-      const path = this.plainFile(TASKS_FILE)
-      if (path === null) throw new Error(`${TASKS_FILE} es un enlace a otro lugar; Anduril no escribe ahí.`)
-      mkdirSync(join(dir, NOD_FOLDER), { recursive: true })
-      writeFileSync(path, text)
-    }
-    if ((await git(['status', '--porcelain', '--', TASKS_FILE], dir)).trim()) {
-      await git(['add', '--', TASKS_FILE], dir)
-      await git([...COMMIT_IDENTITY, 'commit', '-m', 'Update Pendientes', '--', TASKS_FILE], dir)
+    this.write(TASKS_FILE, renderTasks(this.deps.tasks.list()))
+    this.write(SHARED_FILE, renderShared(this.deps.shared?.state().snapshot ?? null))
+    if ((await git(['status', '--porcelain', '--', ...WRITTEN], dir)).trim()) {
+      await git(['add', '--', ...WRITTEN], dir)
+      await git([...COMMIT_IDENTITY, 'commit', '-m', 'Update Pendientes', '--', ...WRITTEN], dir)
     }
     let unpushed: number
     try {
@@ -271,6 +334,15 @@ export class NodSync {
       }
       await git(['push'], dir)
     }
+  }
+
+  private write(file: string, text: string): void {
+    const existing = this.read(file)
+    if (existing !== null && sameText(existing, text)) return
+    const path = this.plainFile(file)
+    if (path === null) throw new Error(`${file} es un enlace a otro lugar; Anduril no escribe ahí.`)
+    mkdirSync(join(this.deps.dir, NOD_FOLDER), { recursive: true })
+    writeFileSync(path, text)
   }
 
   private publish(status: NodStatus): NodStatus {
