@@ -29,7 +29,13 @@ const api: AndurilApi = {
   onTasksChanged: (listener) => subscribe(IPC.tasksChanged, listener),
   onMeetingsChanged: (listener) => subscribe(IPC.meetingsChanged, listener),
   onReminder: (listener) => subscribe(IPC.reminder, listener),
-  onFocusShared: (listener) => subscribe(IPC.focusShared, () => listener())
+  onFocusShared: (listener) => subscribe(IPC.focusShared, () => listener()),
+  getMeetBot: () => ipcRenderer.invoke(IPC.getMeetBot),
+  meetBotStart: (meetingId) => ipcRenderer.invoke(IPC.meetBotStart, meetingId),
+  meetBotStop: () => ipcRenderer.invoke(IPC.meetBotStop),
+  setMeetSettings: (input) => ipcRenderer.invoke(IPC.setMeetSettings, input),
+  meetBotSignIn: () => ipcRenderer.invoke(IPC.meetBotSignIn),
+  onMeetBotChanged: (listener) => subscribe(IPC.meetBotChanged, listener)
 }
 
 contextBridge.exposeInMainWorld('anduril', api)

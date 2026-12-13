@@ -614,6 +614,25 @@ textarea {
   color: var(--accent-text);
 }
 
+.meeting__bot {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.meeting-bot {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-size: 13px;
+}
+
+.meeting-bot--error {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
 /* ---------- Pendientes ---------- */
 
 .tasks__head {
