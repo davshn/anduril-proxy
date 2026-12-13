@@ -41,7 +41,7 @@ import { MeetBot } from './app/meetBot'
 import { MeetSettings } from './app/meetSettings'
 import { GroqTranscriber } from './adapters/groqTranscriber'
 import { MeetWindowCaller, openBotSignIn } from './adapters/meetWindow'
-import { MeetConfigFileStore } from './adapters/meetStore'
+import { MeetConfigFileStore, keepTranscript, localTranscriptsDir } from './adapters/meetStore'
 
 const COLLAPSED = { width: 150, height: 180 }
 const EXPANDED = { width: 460, height: 660 }
@@ -457,6 +457,7 @@ if (legacy.kind === 'failed') {
       caller: new MeetWindowCaller(join(app.getPath('userData'), 'meet-recorder.html')),
       transcriber: new GroqTranscriber(() => meetSettings.groqKey()),
       vault: { save: (fileFor, text) => nod.saveTranscript(fileFor, text) },
+      keepLocal: (name, text) => keepTranscript(localTranscriptsDir(), name, text),
       ready: () => {
         if (!meetSettings.groqKey()) return 'Falta la clave de Groq en Ajustes.'
         return nod.status().repoUrl ? null : 'Configura el vault de Nod en Ajustes para guardar la transcripción.'

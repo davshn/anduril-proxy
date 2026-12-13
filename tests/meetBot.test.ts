@@ -21,6 +21,7 @@ function setup(options: { ready?: string | null; transcribe?: Transcriber['trans
   const joins: Array<{ url: string; name: string }> = []
   let leaves = 0
   const saved: Array<{ file: string; text: string }> = []
+  const kept: Array<{ name: string; text: string }> = []
   const statuses: MeetBotStatus[] = []
   const existing = new Set(options.existing ?? [])
   const deps: MeetBotDeps = {
@@ -46,6 +47,10 @@ function setup(options: { ready?: string | null; transcribe?: Transcriber['trans
         return file
       }
     },
+    keepLocal: (name, text) => {
+      kept.push({ name, text })
+      return `C:/anduril/meet-transcripts/${name}`
+    },
     ready: () => options.ready ?? null,
     botName: () => 'Anduril',
     now: () => now,
@@ -56,6 +61,7 @@ function setup(options: { ready?: string | null; transcribe?: Transcriber['trans
     bot,
     joins,
     saved,
+    kept,
     statuses,
     leaves: () => leaves,
     emit: (event: CallEvent) => emit(event),
@@ -122,6 +128,7 @@ describe('MeetBot', () => {
     const t = setup({ existing: [`${TRANSCRIPTS_FOLDER}/2026-12-13 0900 Plan del mes.md`] })
     t.bot.start(MEETING)
     t.emit({ kind: 'joined' })
+    t.emit({ kind: 'audio', chunk: new Uint8Array([1]) })
     await t.bot.stop()
     expect(t.saved[0]!.file).toBe(`${TRANSCRIPTS_FOLDER}/2026-12-13 0900 Plan del mes (2).md`)
   })
@@ -131,6 +138,7 @@ describe('MeetBot', () => {
     t.bot.start(MEETING)
     t.at(local(9, 5))
     t.emit({ kind: 'joined' })
+    t.emit({ kind: 'audio', chunk: new Uint8Array([1]) })
     t.emit({ kind: 'participants', count: 1 })
     t.at(local(9, 6, 59))
     t.bot.tick()
@@ -208,6 +216,7 @@ describe('MeetBot', () => {
     })
     bot.start(MEETING)
     t.emit({ kind: 'joined' })
+    t.emit({ kind: 'audio', chunk: new Uint8Array([1]) })
     const first = bot.stop()
     let secondDone = false
     const second = bot.stop().then(() => (secondDone = true))
@@ -223,6 +232,7 @@ describe('MeetBot', () => {
     const t = setup()
     t.bot.start(MEETING)
     t.emit({ kind: 'joined' })
+    t.emit({ kind: 'audio', chunk: new Uint8Array([1]) })
     await t.bot.stop()
     t.emit({ kind: 'audio', chunk: new Uint8Array([9]) })
     t.emit({ kind: 'ended', reason: 'left' })
@@ -247,7 +257,7 @@ describe('MeetBot', () => {
     expect(notReady.joins).toHaveLength(0)
   })
 
-  it('says so when the transcript cannot be saved', async () => {
+  it('keeps a local copy when the vault cannot take the transcript', async () => {
     const t = setup()
     const bot = new MeetBot({
       ...(t.bot as unknown as { deps: MeetBotDeps }).deps,
@@ -259,7 +269,52 @@ describe('MeetBot', () => {
     })
     bot.start(MEETING)
     t.emit({ kind: 'joined' })
+    t.emit({ kind: 'audio', chunk: new Uint8Array([1]) })
+    await bot.stop()
+    expect(t.kept).toHaveLength(1)
+    expect(t.kept[0]!.name).toBe('2026-12-13 0900 Plan del mes.md')
+    expect(t.kept[0]!.text).toContain('[00:00] texto 1')
+    expect(bot.status()).toEqual({
+      phase: 'idle',
+      error: true,
+      message:
+        'No se pudo guardar la transcripción en el vault: git falló. Quedó en C:/anduril/meet-transcripts/2026-12-13 0900 Plan del mes.md.'
+    })
+  })
+
+  it('says so when not even the local copy can be written', async () => {
+    const t = setup()
+    const bot = new MeetBot({
+      ...(t.bot as unknown as { deps: MeetBotDeps }).deps,
+      vault: {
+        save: async () => {
+          throw new Error('git falló')
+        }
+      },
+      keepLocal: () => {
+        throw new Error('disco lleno')
+      }
+    })
+    bot.start(MEETING)
+    t.emit({ kind: 'joined' })
+    t.emit({ kind: 'audio', chunk: new Uint8Array([1]) })
     await bot.stop()
     expect(bot.status()).toEqual({ phase: 'idle', error: true, message: 'No se pudo guardar la transcripción: git falló' })
+  })
+
+  it('writes nothing when it recorded nothing, and says why', async () => {
+    const t = setup()
+    t.bot.start(MEETING)
+    t.emit({ kind: 'joined' })
+    await t.bot.stop()
+    expect(t.saved).toHaveLength(0)
+    expect(t.bot.status()).toEqual({ phase: 'idle', message: 'Anduril no grabó nada en «Plan del mes».' })
+    const failed = setup()
+    failed.bot.start(MEETING)
+    failed.emit({ kind: 'joined' })
+    failed.emit({ kind: 'ended', reason: 'failed', message: 'No se pudo grabar la reunión: sin sonido' })
+    await settle()
+    expect(failed.saved).toHaveLength(0)
+    expect(failed.bot.status()).toEqual({ phase: 'idle', error: true, message: 'No se pudo grabar la reunión: sin sonido' })
   })
 })

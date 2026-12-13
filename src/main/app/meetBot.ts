@@ -34,6 +34,8 @@ export interface MeetBotDeps {
   caller: MeetCaller
   transcriber: Transcriber
   vault: TranscriptVault
+  /** Writes a transcript the vault could not take to a folder on this computer and returns where it went. */
+  keepLocal(name: string, text: string): string
   /** Why the bot cannot join now (no Groq key, no vault), or null when it can. */
   ready(): string | null
   botName(): string
@@ -186,6 +188,14 @@ export class MeetBot {
       return
     }
     await Promise.allSettled(session.pending)
+    if (session.chunks.length === 0) {
+      this.set(
+        problem
+          ? { phase: 'idle', error: true, message: problem }
+          : { phase: 'idle', message: `Anduril no grabó nada en «${session.meeting.title}».` }
+      )
+      return
+    }
     const text = renderTranscript({
       title: session.meeting.title,
       start: session.meeting.start,
@@ -200,11 +210,15 @@ export class MeetBot {
       const notes = [problem, session.transcribeError && `Algunas partes no se transcribieron: ${session.transcribeError}`]
       this.set({ phase: 'idle', message: [`Transcripción guardada en ${file}.`, ...notes.filter(Boolean)].join(' ') })
     } catch (error) {
-      this.set({
-        phase: 'idle',
-        error: true,
-        message: `No se pudo guardar la transcripción: ${error instanceof Error ? error.message : String(error)}`
-      })
+      const reason = error instanceof Error ? error.message : String(error)
+      let message = `No se pudo guardar la transcripción: ${reason}`
+      try {
+        const name = transcriptFile(session.meeting).split('/').pop() ?? 'transcripcion.md'
+        message = `No se pudo guardar la transcripción en el vault: ${reason}. Quedó en ${this.deps.keepLocal(name, text)}.`
+      } catch {
+        // Nowhere to keep it: the message says the vault failed.
+      }
+      this.set({ phase: 'idle', error: true, message })
     }
   }
 
