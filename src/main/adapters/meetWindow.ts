@@ -87,6 +87,14 @@ export function meetSession(): Session {
     if (permission === 'media' || permission === 'display-capture') return done(url.startsWith('file:'))
     done(isGooglePage(url) && (permission === 'notifications' || permission === 'fullscreen' || permission === 'clipboard-sanitized-write'))
   })
+  // What a page may ask about matches what it may get: Meet never sees the camera or microphone as granted.
+  ses.setPermissionCheckHandler((contents, permission) => {
+    const url = contents?.getURL() ?? ''
+    if (permission === 'media') return url.startsWith('file:')
+    return (
+      isGooglePage(url) && (permission === 'notifications' || permission === 'fullscreen' || permission === 'clipboard-sanitized-write')
+    )
+  })
   configured = ses
   return ses
 }

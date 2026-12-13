@@ -190,6 +190,28 @@ export interface MeetBotStatus {
   error?: boolean
 }
 
+/** The bot's settings as the window shows them: never the key itself. */
+export interface MeetSettingsView {
+  hasGroqKey: boolean
+  botName: string
+}
+
+export interface MeetBotState {
+  status: MeetBotStatus
+  settings: MeetSettingsView
+}
+
+/** The bot after the call, also when it failed. */
+export interface MeetBotResult extends ActionResult {
+  state: MeetBotState
+}
+
+/** What Ajustes changes: a key (null removes it), a name, or both. */
+export interface MeetSettingsInput {
+  groqKey?: string | null
+  botName?: string
+}
+
 /** The shared-lists sign-in after the call, also when it failed. */
 export interface SharedResult extends ActionResult {
   status: SharedStatus
@@ -234,6 +256,15 @@ export interface AndurilApi {
   onReminder(listener: (alert: ReminderAlert) => void): () => void
   /** A shared-task notification was clicked: show the shared lists. */
   onFocusShared(listener: () => void): () => void
+  getMeetBot(): Promise<MeetBotState>
+  /** Sends the bot into meeting `meetingId`'s Google Meet call. */
+  meetBotStart(meetingId: string): Promise<MeetBotResult>
+  /** Takes the bot out of the call and saves what it heard. */
+  meetBotStop(): Promise<MeetBotResult>
+  setMeetSettings(input: MeetSettingsInput): Promise<MeetBotResult>
+  /** Opens Google's sign-in for the bot's own account. */
+  meetBotSignIn(): Promise<void>
+  onMeetBotChanged(listener: (state: MeetBotState) => void): () => void
 }
 
 export const IPC = {
@@ -258,5 +289,11 @@ export const IPC = {
   tasksChanged: 'anduril:tasks-changed',
   meetingsChanged: 'anduril:meetings-changed',
   reminder: 'anduril:reminder',
-  focusShared: 'anduril:focus-shared'
+  focusShared: 'anduril:focus-shared',
+  getMeetBot: 'anduril:get-meet-bot',
+  meetBotStart: 'anduril:meet-bot-start',
+  meetBotStop: 'anduril:meet-bot-stop',
+  setMeetSettings: 'anduril:set-meet-settings',
+  meetBotSignIn: 'anduril:meet-bot-sign-in',
+  meetBotChanged: 'anduril:meet-bot-changed'
 } as const
