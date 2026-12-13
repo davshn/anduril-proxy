@@ -15,11 +15,11 @@ Branch: feat/meet-notes. Delivery: ask-on-risk (two chained PRs planned). Test r
 
 ## Tasks
 
-- T1 [S3, S5] Pure domain: Meet code from a link, transcript file name, transcript markdown. Route: inline.
-- T2 [S4] Groq transcriber adapter with an injected fetch. Route: inline.
-- T3 [S4, S5] Meet window adapter and the bot orchestrator (state machine, leave rules, transcript writing). Route: inline.
-- T4 [S2, S3, S6] Vault write, Groq secret, bot settings, IPC, buttons in Reuniones and Ajustes. Route: inline.
-- T5 [S1, S7] README and Nod's instruction. Route: inline.
+- T1 [S3, S5] Pure domain: Meet code from a link, transcript file name, transcript markdown. Route: inline. Done: bf41c40 (RED then GREEN, 9 tests).
+- T2 [S4] Groq transcriber adapter with an injected fetch. Route: inline. Done: bf41c40 (RED then GREEN, 6 tests).
+- T3 [S4, S5] Meet window adapter and the bot orchestrator (state machine, leave rules, transcript writing). Route: inline. Done: f0e2ffe (orchestrator, vault write), e5558dc (page steps, window).
+- T4 [S2, S3, S6] Vault write, Groq secret, bot settings, IPC, buttons in Reuniones and Ajustes. Route: inline. Done: 56a33d4.
+- T5 [S1, S7] README and Nod's instruction. Route: inline. README done; Nod's instruction in Nod pending the owner's go-ahead.
 
 ## Log
 
@@ -28,3 +28,7 @@ Branch: feat/meet-notes. Delivery: ask-on-risk (two chained PRs planned). Test r
 - L3 (2026-12-13): "preferiria un bot con cuenta"
 - L4 (2026-12-13): "quiero que el bot no entreautomaticamente si no que anduril-proxy tenga un boton para que entre"
 - L5: Risk: item 2 (a secret key and a Google session). Independent verifier at the feature's end.
+- L6: Probes outside Anduril (a bare Electron with a tone page): a sandboxed recorder on an empty local file captures the Meet frame's sound; `about:blank` has no `mediaDevices`. Captured sound keeps its level with the window muted (peak 0.24) and with `suppressLocalAudioPlayback`, so the bot window is muted against the echo. Chunks reach the main process as WebM bytes through `executeJavaScript`, with no IPC or node integration.
+- L7: The window adapter, bundled alone, joined a fake Meet page end to end: guest, name, ask, joined, 2 participants, call ended, last chunk (136 KB WebM). Not yet run against real Meet: the owner tests it in the installed app.
+- L8: Nod writes its summaries to `Nod/Resumenes/<same name>.md` instead of inside the transcript, so each file keeps one writer and Nod can tell what it already processed.
+- L9: Checks: npm test 276 passed, typecheck, lint, format:check and build clean. Not RED first: meetBotView (test and code written together).
