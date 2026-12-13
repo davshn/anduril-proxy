@@ -47,7 +47,7 @@ export class GroqTranscriber implements Transcriber {
 
   private async once(key: string, audio: Uint8Array): Promise<string> {
     const form = new FormData()
-    form.append('file', new Blob([audio], { type: 'audio/webm' }), 'chunk.webm')
+    form.append('file', new Blob([new Uint8Array(audio)], { type: 'audio/webm' }), 'chunk.webm')
     form.append('model', MODEL)
     form.append('language', LANGUAGE)
     form.append('response_format', 'json')

@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NodSync, type GitRunner, type NodConfig } from '../src/main/app/nodSync'
 import { TaskList, type TasksRepository } from '../src/main/app/tasks'
 import { MAIL_FILE, MEETINGS_FILE, REQUESTS_FILE, SHARED_FILE, TASKS_FILE } from '../src/main/domain/nodVault'
+import { TRANSCRIPTS_FOLDER } from '../src/main/domain/meetNotes'
 import type { PendingTask, SharedAction, SharedActionResult, SharedSnapshot, SharedState } from '../src/shared/types'
 import { SNAPSHOT } from './sharedSnapshot'
 
@@ -59,7 +60,8 @@ function fakeGit(dir: () => string) {
           .map((file) => ` M ${file}\n`)
           .join('')
       case 'commit':
-        for (const file of WRITTEN) if (existsSync(local(file))) committed[file] = readFileSync(local(file), 'utf8')
+        for (const file of command.includes('--') ? command.slice(command.indexOf('--') + 1) : WRITTEN)
+          if (existsSync(local(file))) committed[file] = readFileSync(local(file), 'utf8')
         unpushed += 1
         return ''
       case 'rev-list':
@@ -441,5 +443,47 @@ describe('NodSync', () => {
     expect(status).toEqual({ repoUrl: null })
     expect(existsSync(dir)).toBe(false)
     expect(deps.meetingsChanged).toHaveBeenLastCalledWith([])
+  })
+})
+
+describe('NodSync.saveTranscript', () => {
+  const fileFor = (copy: number): string => `${TRANSCRIPTS_FOLDER}/2026-12-13 0900 Plan${copy > 1 ? ` (${copy})` : ''}.md`
+
+  it('writes the transcript, commits only that file and pushes it', async () => {
+    const { sync, remote, dir } = setup()
+    await sync.refresh()
+    const file = await sync.saveTranscript(fileFor, '# Transcripción: Plan\n')
+    expect(file).toBe(`${TRANSCRIPTS_FOLDER}/2026-12-13 0900 Plan.md`)
+    expect(readFileSync(join(dir, file), 'utf8')).toBe('# Transcripción: Plan\n')
+    expect(remote.ran('commit').some((args) => args.slice(-2).join(' ') === `-- ${file}`)).toBe(true)
+    await sync.refresh()
+    expect(remote.remote[file]).toBe('# Transcripción: Plan\n')
+  })
+
+  it('never overwrites a transcript already in the vault', async () => {
+    const { sync, dir } = setup()
+    await sync.refresh()
+    mkdirSync(join(dir, TRANSCRIPTS_FOLDER), { recursive: true })
+    writeFileSync(join(dir, fileFor(1)), 'first')
+    const file = await sync.saveTranscript(fileFor, 'second')
+    expect(file).toBe(fileFor(2))
+    expect(readFileSync(join(dir, fileFor(1)), 'utf8')).toBe('first')
+    expect(readFileSync(join(dir, fileFor(2)), 'utf8')).toBe('second')
+  })
+
+  it('refuses when the vault is not set up', async () => {
+    const { sync } = setup(null)
+    await expect(sync.saveTranscript(fileFor, 'x')).rejects.toThrow('El vault de Nod no está configurado.')
+  })
+
+  it('refuses to write through a folder that links elsewhere', async () => {
+    const { sync, dir } = setup()
+    await sync.refresh()
+    const outside = join(root, 'outside')
+    mkdirSync(outside)
+    mkdirSync(join(dir, 'Nod'), { recursive: true })
+    symlinkSync(outside, join(dir, TRANSCRIPTS_FOLDER), 'junction')
+    await expect(sync.saveTranscript(fileFor, 'x')).rejects.toThrow('es un enlace a otro lugar')
+    expect(readdirSync(outside)).toEqual([])
   })
 })
