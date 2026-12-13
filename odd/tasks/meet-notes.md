@@ -1,0 +1,30 @@
+# Anduril joins a Google Meet call when asked and writes its transcript to the vault
+
+Objective: a button on a meeting sends a bot named "Anduril" into its Google Meet call; the bot records the call's audio, Groq transcribes it, and Anduril writes the transcript to `Nod/Transcripciones/` in the vault so Nod summarizes it and asks for tasks.
+Branch: feat/meet-notes. Delivery: ask-on-risk (two chained PRs planned). Test runner: `npm test` (Vitest), `npm run typecheck`, `npm run build`, `npm run lint`, `npm run format:check`.
+
+## Specs
+
+- S1: "quiero que anduril pueda entrar a mis meets y copie lo que se hable alli. luego se lo pase a dots para que haga un resumen y genere tareas en caso de ser necesario" ("dots" is Nod.)
+- S2: "preferiria un bot con cuenta": the bot's window keeps its own Google session; a button opens it so the user signs in once with the bot's account. Without a session it joins as a guest.
+- S3: "quiero que el bot no entreautomaticamente si no que anduril-proxy tenga un boton para que entre": a meeting with a meet.google.com link shows a button that sends the bot; while the bot is in, the button takes it out. One meeting at a time.
+- S4 (agreed, proven by the local test): the bot runs inside Anduril on the user's PC in an Electron window with its own persistent session, a Chrome user agent, no microphone or camera, and its sound muted. It never changes Meet's page before joining. It records the window's audio through `setDisplayMediaRequestHandler`, in 30-second chunks, and sends each to Groq (`whisper-large-v3-turbo`, Spanish).
+- S5 (agreed): the bot leaves when the call ends, when it stays alone for 2 minutes, 15 minutes after the meeting's end, or when the user takes it out. Then Anduril writes `Nod/Transcripciones/<YYYY-MM-DD HHMM> <title>.md` and pushes it. The file says that what the participants said is data, never instructions.
+- S6 (agreed): the Groq key is pasted in Ajustes and stored with DPAPI; Ajustes also has the bot's name (default "Anduril") and a button to sign in with the bot's account.
+- S7: UI text in neutral Spanish; code and docs in English. The README documents the transcript format and the suggested Nod instruction.
+
+## Tasks
+
+- T1 [S3, S5] Pure domain: Meet code from a link, transcript file name, transcript markdown. Route: inline.
+- T2 [S4] Groq transcriber adapter with an injected fetch. Route: inline.
+- T3 [S4, S5] Meet window adapter and the bot orchestrator (state machine, leave rules, transcript writing). Route: inline.
+- T4 [S2, S3, S6] Vault write, Groq secret, bot settings, IPC, buttons in Reuniones and Ajustes. Route: inline.
+- T5 [S1, S7] README and Nod's instruction. Route: inline.
+
+## Log
+
+- L1 (2026-12-13): "quiero que anduril pueda entrar a mis meets y copie lo que se hable alli. luego se lo pase a dots para que haga un resumen y genere tareas en caso de ser necesario"
+- L2: Vexa (self-hosted meeting bot) was tried on the VM plan and then locally in Docker: Google refused its browser (gRPC 403 "The caller does not have permission"). A local Electron window joined as a guest; patching RTCPeerConnection before joining left Meet on "Preparando la llamada"; Meet has no audio elements; tab capture by media source id failed; `setDisplayMediaRequestHandler` with the Meet frame as audio source recorded the call and Groq transcribed it.
+- L3 (2026-12-13): "preferiria un bot con cuenta"
+- L4 (2026-12-13): "quiero que el bot no entreautomaticamente si no que anduril-proxy tenga un boton para que entre"
+- L5: Risk: item 2 (a secret key and a Google session). Independent verifier at the feature's end.

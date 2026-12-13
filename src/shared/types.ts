@@ -175,6 +175,21 @@ export interface NodResult extends ActionResult {
   status: NodStatus
 }
 
+/** What the bot that joins a Google Meet call is doing. */
+export type MeetBotPhase = 'idle' | 'joining' | 'waiting' | 'recording' | 'saving'
+
+export interface MeetBotStatus {
+  phase: MeetBotPhase
+  /** The meeting the bot is in; absent when idle. */
+  meetingId?: string
+  title?: string
+  /** Pieces of audio recorded so far. */
+  chunks?: number
+  /** The outcome of the last call, or what went wrong. */
+  message?: string
+  error?: boolean
+}
+
 /** The shared-lists sign-in after the call, also when it failed. */
 export interface SharedResult extends ActionResult {
   status: SharedStatus

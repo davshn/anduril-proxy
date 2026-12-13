@@ -78,6 +78,14 @@ const MAX_APPLIED = 5000
 const COMMIT_IDENTITY = ['-c', 'user.name=Anduril', '-c', 'user.email=anduril@localhost']
 /** The files Anduril writes for Nod to read. */
 const WRITTEN = [TASKS_FILE, SHARED_FILE]
+const MAX_TRANSCRIPT_COPIES = 50
+
+interface QueuedTranscript {
+  fileFor: (copy: number) => string
+  text: string
+  resolve: (file: string) => void
+  reject: (error: Error) => void
+}
 
 const SHARED_MESSAGES: SharedTaskMessages = {
   unknownTask: `Esa tarea compartida no existe. Mira los ids en ${SHARED_FILE}.`,
@@ -118,6 +126,7 @@ export class NodSync {
   private running: Promise<NodStatus> | null = null
   private again: Promise<NodStatus> | null = null
   private timer: NodeJS.Timeout | null = null
+  private transcripts: QueuedTranscript[] = []
 
   constructor(private readonly deps: NodSyncDeps) {
     this.current = { repoUrl: deps.config.load()?.repoUrl ?? null }
@@ -150,6 +159,17 @@ export class NodSync {
     return await this.refresh()
   }
 
+  /**
+   * Writes a call transcript to the first free `fileFor(copy)` in the vault, commits it and pushes it
+   * with the next sync. Resolves with the file once it is committed.
+   */
+  saveTranscript(fileFor: (copy: number) => string, text: string): Promise<string> {
+    if (!this.deps.config.load()) return Promise.reject(new Error('El vault de Nod no está configurado.'))
+    const saved = new Promise<string>((resolve, reject) => this.transcripts.push({ fileFor, text, resolve, reject }))
+    void this.refresh()
+    return saved
+  }
+
   /** Syncs now. A call during a sync runs one more after it, so a task edited meanwhile is pushed. */
   refresh(): Promise<NodStatus> {
     if (this.running) {
@@ -168,6 +188,7 @@ export class NodSync {
   private async sync(): Promise<NodStatus> {
     const config = this.deps.config.load()
     if (!config) {
+      this.failTranscripts(new Error('El vault de Nod no está configurado.'))
       if (this.current.repoUrl !== null || this.current.summary) this.deps.meetingsChanged([])
       return this.publish({ repoUrl: null })
     }
@@ -185,6 +206,7 @@ export class NodSync {
       }
     } catch (error) {
       rmSync(join(dir, '.git'), { recursive: true, force: true })
+      this.failTranscripts(new Error(`No se pudo clonar el vault: ${message(error)}`))
       return this.publish({ ...this.current, repoUrl: config.repoUrl, error: `No se pudo clonar el vault: ${message(error)}` })
     }
     try {
@@ -203,6 +225,7 @@ export class NodSync {
       problems.push(message(error))
     }
 
+    await this.writeTranscripts()
     try {
       await this.pushTasks()
     } catch (error) {
@@ -222,13 +245,43 @@ export class NodSync {
     this.deps.meetingsChanged(text === null ? [] : parseMeetings(text))
   }
 
-  /** A link in the vault could point outside the clone: its files are only read and written when they are not links. */
+  /** A link in the vault could point outside the clone: its files are only read and written when no part of their path is a link. */
   private plainFile(file: string): string | null {
-    const path = join(this.deps.dir, file)
-    for (const part of [join(this.deps.dir, NOD_FOLDER), path]) {
+    const parts = file.split('/')
+    for (let depth = 1; depth <= parts.length; depth++) {
+      const part = join(this.deps.dir, ...parts.slice(0, depth))
       if (existsSync(part) && lstatSync(part).isSymbolicLink()) return null
     }
-    return path
+    return join(this.deps.dir, file)
+  }
+
+  /** Writes and commits each queued transcript; the push that follows sends them. */
+  private async writeTranscripts(): Promise<void> {
+    const { git, dir } = this.deps
+    for (const item of this.transcripts.splice(0)) {
+      try {
+        let file = item.fileFor(1)
+        for (let copy = 2; ; copy++) {
+          const path = this.plainFile(file)
+          if (path === null) throw new Error(`${file} es un enlace a otro lugar; Anduril no escribe ahí.`)
+          if (!existsSync(path)) break
+          if (copy > MAX_TRANSCRIPT_COPIES) throw new Error(`Ya hay ${MAX_TRANSCRIPT_COPIES} transcripciones de esa reunión.`)
+          file = item.fileFor(copy)
+        }
+        const path = join(dir, file)
+        mkdirSync(dirname(path), { recursive: true })
+        writeFileSync(path, item.text, { flag: 'wx' })
+        await git(['add', '--', file], dir)
+        await git([...COMMIT_IDENTITY, 'commit', '-m', 'Add a call transcript', '--', file], dir)
+        item.resolve(file)
+      } catch (error) {
+        item.reject(error instanceof Error ? error : new Error(String(error)))
+      }
+    }
+  }
+
+  private failTranscripts(error: Error): void {
+    for (const item of this.transcripts.splice(0)) item.reject(error)
   }
 
   private read(file: string): string | null {
