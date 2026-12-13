@@ -6,6 +6,9 @@ import {
   IPC,
   TASK_STATUSES,
   type ActionResult,
+  type Meeting,
+  type MeetBotResult,
+  type MeetBotState,
   type NodResult,
   type PendingTask,
   type SharedActionResult,
@@ -34,6 +37,11 @@ import type { SharedMcpDeps } from './app/mcpSharedTools'
 import { createMcpHandlers } from './app/mcpTools'
 import { mcpDiscoveryFile } from '../mcp/protocol'
 import { MAX_TASK_DESCRIPTION, MAX_TASK_NAME, MAX_TASK_PROJECT, TaskList } from './app/tasks'
+import { MeetBot } from './app/meetBot'
+import { MeetSettings } from './app/meetSettings'
+import { GroqTranscriber } from './adapters/groqTranscriber'
+import { MeetWindowCaller, openBotSignIn } from './adapters/meetWindow'
+import { MeetConfigFileStore } from './adapters/meetStore'
 
 const COLLAPSED = { width: 150, height: 180 }
 const EXPANDED = { width: 460, height: 660 }
@@ -45,6 +53,12 @@ let service: AndurilService | null = null
 let mcp: McpPipeServer | null = null
 let sharedSync: SharedSync | null = null
 let nodSync: NodSync | null = null
+let meetBot: MeetBot | null = null
+let meetTimer: NodeJS.Timeout | null = null
+/** How often the bot checks its time limits. */
+const MEET_TICK_MS = 5000
+/** Quitting waits this long at most for the bot to leave and save its transcript. */
+const MEET_QUIT_MS = 60_000
 
 function send(channel: string, payload: unknown): void {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
@@ -274,6 +288,42 @@ function registerNodIpc(nod: NodSync): void {
   ipcMain.handle(IPC.syncNod, () => nod.refresh())
 }
 
+const MeetSettingsSchema = z
+  .object({ groqKey: z.string().max(500).nullable().optional(), botName: z.string().max(200).optional() })
+  .strict()
+
+function registerMeetIpc(bot: MeetBot, settings: MeetSettings, meetings: () => Meeting[]): void {
+  const state = (): MeetBotState => ({ status: bot.status(), settings: settings.view() })
+  const answer = (run: () => ActionResult | void): MeetBotResult => {
+    try {
+      const result = run() ?? { ok: true }
+      return { ...result, state: state() }
+    } catch (error) {
+      return { ...failure(error), state: state() }
+    }
+  }
+  ipcMain.handle(IPC.getMeetBot, () => state())
+  ipcMain.handle(IPC.meetBotStart, (_e, id: unknown) =>
+    answer(() => {
+      const meetingId = z.string().min(1).max(500).parse(id)
+      const meeting = meetings().find((candidate) => candidate.id === meetingId)
+      return meeting ? bot.start(meeting) : { ok: false, error: 'Esa reunión ya no está en la lista.' }
+    })
+  )
+  ipcMain.handle(IPC.meetBotStop, async (): Promise<MeetBotResult> => {
+    await bot.stop()
+    return { ok: true, state: state() }
+  })
+  ipcMain.handle(IPC.setMeetSettings, (_e, input: unknown) =>
+    answer(() => {
+      const parsed = MeetSettingsSchema.parse(input)
+      if (parsed.groqKey !== undefined) settings.setGroqKey(parsed.groqKey)
+      if (parsed.botName !== undefined) settings.setBotName(parsed.botName)
+    })
+  )
+  ipcMain.handle(IPC.meetBotSignIn, () => openBotSignIn())
+}
+
 /** Runs a shared-lists call and answers with the sign-in status, the current one when it failed. */
 async function sharedResult(shared: SharedAuth, change: () => Promise<SharedStatus>): Promise<SharedResult> {
   try {
@@ -402,6 +452,22 @@ if (legacy.kind === 'failed') {
     const nod = nodSync
     registerTaskIpc(tasks, () => void nod.refresh())
     registerNodIpc(nod)
+    const meetSettings = new MeetSettings({ secrets: store, config: new MeetConfigFileStore() })
+    const bot = new MeetBot({
+      caller: new MeetWindowCaller(join(app.getPath('userData'), 'meet-recorder.html')),
+      transcriber: new GroqTranscriber(() => meetSettings.groqKey()),
+      vault: { save: (fileFor, text) => nod.saveTranscript(fileFor, text) },
+      ready: () => {
+        if (!meetSettings.groqKey()) return 'Falta la clave de Groq en Ajustes.'
+        return nod.status().repoUrl ? null : 'Configura el vault de Nod en Ajustes para guardar la transcripción.'
+      },
+      botName: () => meetSettings.botName(),
+      now: () => new Date(),
+      statusChanged: (status) => send(IPC.meetBotChanged, { status, settings: meetSettings.view() })
+    })
+    meetBot = bot
+    meetTimer = setInterval(() => bot.tick(), MEET_TICK_MS)
+    registerMeetIpc(bot, meetSettings, () => svc.upcomingMeetings())
     sharedSync.start()
     // Coming back to the window shows the latest without waiting for the next poll.
     win?.on('focus', () => {
@@ -416,7 +482,17 @@ if (legacy.kind === 'failed') {
 
   // Anduril lives in the tray; closing the window does not quit it.
   app.on('window-all-closed', () => undefined)
-  app.on('before-quit', () => {
+  let leavingCall = false
+  app.on('before-quit', (event) => {
+    // A bot in a call leaves and saves what it heard before Anduril quits.
+    if (meetBot && meetBot.status().phase !== 'idle' && !leavingCall) {
+      event.preventDefault()
+      leavingCall = true
+      const timeout = new Promise<void>((resolve) => setTimeout(resolve, MEET_QUIT_MS))
+      void Promise.race([meetBot.stop(), timeout]).finally(() => app.quit())
+      return
+    }
+    if (meetTimer) clearInterval(meetTimer)
     service?.stop()
     sharedSync?.stop()
     nodSync?.stop()

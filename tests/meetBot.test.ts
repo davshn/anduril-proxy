@@ -199,6 +199,26 @@ describe('MeetBot', () => {
     expect(t.saved[0]!.text).toContain('[00:00] texto 1\n[00:30] texto 7\n')
   })
 
+  it('makes a second stop wait until the transcript is saved', async () => {
+    let release: () => void = () => {}
+    const t = setup()
+    const bot = new MeetBot({
+      ...(t.bot as unknown as { deps: MeetBotDeps }).deps,
+      vault: { save: () => new Promise<string>((resolve) => (release = () => resolve('Nod/Transcripciones/x.md'))) }
+    })
+    bot.start(MEETING)
+    t.emit({ kind: 'joined' })
+    const first = bot.stop()
+    let secondDone = false
+    const second = bot.stop().then(() => (secondDone = true))
+    await settle()
+    expect(bot.status().phase).toBe('saving')
+    expect(secondDone).toBe(false)
+    release()
+    await Promise.all([first, second])
+    expect(bot.status()).toEqual({ phase: 'idle', message: 'Transcripción guardada en Nod/Transcripciones/x.md.' })
+  })
+
   it('ignores events once the call is over', async () => {
     const t = setup()
     t.bot.start(MEETING)

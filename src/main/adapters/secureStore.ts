@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** The Supabase session for shared lists (see app/sharedAuth.ts). */
-export type SecretName = 'shared-session'
+/** The Supabase session for shared lists (see app/sharedAuth.ts), and the Groq key the Meet bot transcribes with. */
+export type SecretName = 'shared-session' | 'groq-key'
 
 const SAFE_NAME = /^[a-z0-9][a-z0-9.-]*$/i
 const EXTENSION = '.bin'

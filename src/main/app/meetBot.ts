@@ -63,7 +63,7 @@ const ENDED: Record<'removed' | 'denied' | 'failed', string> = {
 /** Sends a bot into one Google Meet call at a time and writes what was said to the vault when it leaves. */
 export class MeetBot {
   private session: Session | null = null
-  private finishing = false
+  private finishing: Promise<void> | null = null
   private last: MeetBotStatus = { phase: 'idle' }
 
   constructor(private readonly deps: MeetBotDeps) {}
@@ -164,43 +164,47 @@ export class MeetBot {
     )
   }
 
-  private async finish(problem?: string): Promise<void> {
+  /** Leaves and saves once; a call while that runs waits for it. */
+  private finish(problem?: string): Promise<void> {
+    if (this.finishing) return this.finishing
     const session = this.session
-    if (!session || this.finishing) return
-    this.finishing = true
-    try {
-      const leftAt = this.deps.now()
-      if (session.joinedAt)
-        this.set({ phase: 'saving', meetingId: session.meeting.id, title: session.meeting.title, chunks: session.chunks.length })
-      await session.call.leave().catch(() => {})
-      if (!session.joinedAt) {
-        this.set(problem ? { phase: 'idle', error: true, message: problem } : { phase: 'idle', message: 'Anduril no llegó a entrar.' })
-        return
-      }
-      await Promise.allSettled(session.pending)
-      const text = renderTranscript({
-        title: session.meeting.title,
-        start: session.meeting.start,
-        end: session.meeting.end,
-        link: session.link,
-        joinedAt: session.joinedAt.toISOString(),
-        leftAt: leftAt.toISOString(),
-        chunks: session.chunks
-      })
-      try {
-        const file = await this.deps.vault.save((copy) => transcriptFile(session.meeting, copy), text)
-        const notes = [problem, session.transcribeError && `Algunas partes no se transcribieron: ${session.transcribeError}`]
-        this.set({ phase: 'idle', message: [`Transcripción guardada en ${file}.`, ...notes.filter(Boolean)].join(' ') })
-      } catch (error) {
-        this.set({
-          phase: 'idle',
-          error: true,
-          message: `No se pudo guardar la transcripción: ${error instanceof Error ? error.message : String(error)}`
-        })
-      }
-    } finally {
+    if (!session) return Promise.resolve()
+    this.finishing = this.wrapUp(session, problem).finally(() => {
       this.session = null
-      this.finishing = false
+      this.finishing = null
+    })
+    return this.finishing
+  }
+
+  private async wrapUp(session: Session, problem?: string): Promise<void> {
+    const leftAt = this.deps.now()
+    if (session.joinedAt)
+      this.set({ phase: 'saving', meetingId: session.meeting.id, title: session.meeting.title, chunks: session.chunks.length })
+    await session.call.leave().catch(() => {})
+    if (!session.joinedAt) {
+      this.set(problem ? { phase: 'idle', error: true, message: problem } : { phase: 'idle', message: 'Anduril no llegó a entrar.' })
+      return
+    }
+    await Promise.allSettled(session.pending)
+    const text = renderTranscript({
+      title: session.meeting.title,
+      start: session.meeting.start,
+      end: session.meeting.end,
+      link: session.link,
+      joinedAt: session.joinedAt.toISOString(),
+      leftAt: leftAt.toISOString(),
+      chunks: session.chunks
+    })
+    try {
+      const file = await this.deps.vault.save((copy) => transcriptFile(session.meeting, copy), text)
+      const notes = [problem, session.transcribeError && `Algunas partes no se transcribieron: ${session.transcribeError}`]
+      this.set({ phase: 'idle', message: [`Transcripción guardada en ${file}.`, ...notes.filter(Boolean)].join(' ') })
+    } catch (error) {
+      this.set({
+        phase: 'idle',
+        error: true,
+        message: `No se pudo guardar la transcripción: ${error instanceof Error ? error.message : String(error)}`
+      })
     }
   }
 
