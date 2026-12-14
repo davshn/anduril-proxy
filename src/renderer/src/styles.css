@@ -496,6 +496,59 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* ---------- Nod's summaries of the recorded calls ---------- */
+
+.summary-card {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.summary-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.summary-card__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.summary-card__when,
+.summary-card__hint,
+.summary-card__asks {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.summary-card__when {
+  flex: none;
+}
+
+.summary-card__text {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.summary-card__actions {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.summary-card__hint {
+  margin: 0;
+}
+
+.summary-card__asks {
+  margin: 0;
+  padding-left: 18px;
+}
+
 /* ---------- Reminder banner: the one loud thing ---------- */
 
 .reminder {
@@ -820,6 +873,7 @@ textarea {
 }
 
 .task-form input,
+.task-form select,
 .task-form textarea {
   min-width: 0;
   padding: 5px 8px;
