@@ -14,10 +14,10 @@ Branch: feat/meeting-summaries. Delivery: ask-on-risk. Test runner: `npm test` (
 
 ## Tasks
 
-- T1 [S1, S4] Pure domain: summary file names, the 10 latest, parsing and rendering `Nod/Solicitudes.md`, checking a request. Route: inline.
-- T2 [S1, S2, S3, S4] NodSync reads the summaries and the requests into its status and appends a request, committed and pushed. Route: inline.
-- T3 [S1, S2, S3, S5] IPC, preload and the Resúmenes tab with its two forms. Route: inline.
-- T4 [S6] README: the tab, the file and Nod's instruction. Route: inline.
+- T1 [S1, S4] Pure domain: summary file names, the 10 latest, parsing and rendering `Nod/Solicitudes.md`, checking a request. Route: inline. Done: 5aa08f1 (RED then GREEN, 11 tests).
+- T2 [S1, S2, S3, S4] NodSync reads the summaries and the requests into its status and appends a request, committed and pushed. Route: inline. Done: 5aa08f1 (RED then GREEN, 5 tests).
+- T3 [S1, S2, S3, S5] IPC, preload and the Resúmenes tab with its two forms. Route: inline. Done: e4313e6 (view helpers tested; the tab itself not tried in the running app).
+- T4 [S6] README: the tab, the file and Nod's instruction. Route: inline. Done: e4313e6. Nod's instruction pending the owner adding it to Nod.
 
 ## Log
 
