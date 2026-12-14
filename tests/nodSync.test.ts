@@ -6,6 +6,7 @@ import { NodSync, type GitRunner, type NodConfig } from '../src/main/app/nodSync
 import { TaskList, type TasksRepository } from '../src/main/app/tasks'
 import { MAIL_FILE, MEETINGS_FILE, REQUESTS_FILE, SHARED_FILE, TASKS_FILE } from '../src/main/domain/nodVault'
 import { TRANSCRIPTS_FOLDER } from '../src/main/domain/meetNotes'
+import { ASKS_FILE, SUMMARIES_FOLDER } from '../src/main/domain/meetSummaries'
 import type { PendingTask, SharedAction, SharedActionResult, SharedSnapshot, SharedState } from '../src/shared/types'
 import { SNAPSHOT } from './sharedSnapshot'
 
@@ -485,5 +486,77 @@ describe('NodSync.saveTranscript', () => {
     symlinkSync(outside, join(dir, TRANSCRIPTS_FOLDER), 'junction')
     await expect(sync.saveTranscript(fileFor, 'x')).rejects.toThrow('es un enlace a otro lugar')
     expect(readdirSync(outside)).toEqual([])
+  })
+})
+
+describe('NodSync summaries', () => {
+  const summary = (dir: string, name: string, text: string): void => {
+    mkdirSync(join(dir, SUMMARIES_FOLDER), { recursive: true })
+    writeFileSync(join(dir, SUMMARIES_FOLDER, name), text)
+  }
+
+  it("reads Nod's ten most recent call summaries, newest first", async () => {
+    const { sync, dir } = setup()
+    await sync.refresh()
+    for (let day = 1; day <= 12; day++) summary(dir, `2026-12-${String(day).padStart(2, '0')} 0900 Plan.md`, `Resumen ${day}`)
+    summary(dir, 'notas.md', 'no es un resumen')
+    const status = await sync.refresh()
+    expect(status.summaries).toHaveLength(10)
+    expect(status.summaries?.[0]).toEqual({
+      file: '2026-12-12 0900 Plan.md',
+      title: 'Plan',
+      start: new Date(2026, 11, 12, 9, 0).toISOString(),
+      text: 'Resumen 12'
+    })
+    expect(status.summaries?.[9]?.text).toBe('Resumen 3')
+  })
+
+  it('leaves the summaries out when Nod wrote none', async () => {
+    const { sync } = setup()
+    expect((await sync.refresh()).summaries).toBeUndefined()
+  })
+
+  it('writes what the user asks of Nod, commits only that file and pushes it', async () => {
+    const { sync, dir, remote } = setup()
+    await sync.refresh()
+    summary(dir, '2026-12-13 1800 Clase.md', 'Resumen')
+    await sync.refresh()
+    const status = await sync.askNod({ kind: 'mail', file: '2026-12-13 1800 Clase.md', to: 'ana@example.com, luis@example.com' })
+    expect(status.asks).toEqual([
+      {
+        id: expect.stringMatching(/^s-[\w-]+$/),
+        at: '2026-12-11T12:00:00.000Z',
+        file: '2026-12-13 1800 Clase.md',
+        kind: 'mail',
+        to: ['ana@example.com', 'luis@example.com']
+      }
+    ])
+    const text = readFileSync(join(dir, ASKS_FILE), 'utf8')
+    expect(text).toContain(`| correo | ${SUMMARIES_FOLDER}/2026-12-13 1800 Clase.md | ana@example.com, luis@example.com`)
+    expect(remote.ran('commit').some((args) => args.slice(-2).join(' ') === `-- ${ASKS_FILE}`)).toBe(true)
+    await sync.refresh()
+    expect(remote.remote[ASKS_FILE]).toBe(text)
+  })
+
+  it('keeps the earlier requests and never repeats an id', async () => {
+    const { sync, dir } = setup()
+    await sync.refresh()
+    summary(dir, '2026-12-13 1800 Clase.md', 'Resumen')
+    await sync.refresh()
+    await sync.askNod({ kind: 'tasks', file: '2026-12-13 1800 Clase.md' })
+    const status = await sync.askNod({ kind: 'tasks', file: '2026-12-13 1800 Clase.md', listId: 'l-1', assignee: 'luis@gmail.com' })
+    expect(status.asks).toHaveLength(2)
+    expect(status.asks?.[0]).toMatchObject({ kind: 'tasks' })
+    expect(status.asks?.[1]).toMatchObject({ kind: 'tasks', listId: 'l-1', assignee: 'luis@gmail.com' })
+    expect(status.asks?.[0]?.id).not.toBe(status.asks?.[1]?.id)
+  })
+
+  it('refuses a request about a summary that is not there, and one without a vault', async () => {
+    const { sync, dir } = setup()
+    await sync.refresh()
+    await expect(sync.askNod({ kind: 'tasks', file: '2026-12-13 1800 Clase.md' })).rejects.toThrow('Ese resumen ya no está en el vault.')
+    expect(existsSync(join(dir, ASKS_FILE))).toBe(false)
+    const off = setup(null)
+    await expect(off.sync.askNod({ kind: 'tasks', file: 'x' })).rejects.toThrow('El vault de Nod no está configurado.')
   })
 })

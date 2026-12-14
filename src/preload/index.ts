@@ -25,6 +25,7 @@ const api: AndurilApi = {
   getNod: () => ipcRenderer.invoke(IPC.getNod),
   setNodRepo: (url) => ipcRenderer.invoke(IPC.setNodRepo, url),
   syncNod: () => ipcRenderer.invoke(IPC.syncNod),
+  askNod: (input) => ipcRenderer.invoke(IPC.askNod, input),
   onNodChanged: (listener) => subscribe(IPC.nodChanged, listener),
   onTasksChanged: (listener) => subscribe(IPC.tasksChanged, listener),
   onMeetingsChanged: (listener) => subscribe(IPC.meetingsChanged, listener),

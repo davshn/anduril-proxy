@@ -168,7 +168,35 @@ export interface NodStatus {
   lastSync?: string
   error?: string
   summary?: NodSummary
+  /** Nod's summaries of the last recorded calls, newest first. */
+  summaries?: MeetingSummary[]
+  /** What Anduril asked Nod to do with those summaries. */
+  asks?: SummaryAsk[]
 }
+
+/** Nod's summary of one recorded call, read from `Nod/Resumenes/`. Plain text, never HTML. */
+export interface MeetingSummary {
+  /** The file's name in `Nod/Resumenes/`, the same as its transcript's. */
+  file: string
+  title: string
+  /** When the call started (ISO 8601), from the file's name. */
+  start: string
+  text: string
+}
+
+/** What the user asks Nod to do with a summary: mail it, or turn it into tasks. */
+export type SummaryAskInput =
+  /** `to` holds the addresses as typed, separated by commas, semicolons or spaces. */
+  | { kind: 'mail'; file: string; to: string }
+  /** Without `listId` the tasks are the user's own; with it, tasks of that shared list for `assignee` (an email) or for nobody. */
+  | { kind: 'tasks'; file: string; listId?: string; assignee?: string }
+
+/** What a request asks for, once checked. */
+export type SummaryAskWhat =
+  { kind: 'mail'; file: string; to: string[] } | { kind: 'tasks'; file: string; listId?: string; assignee?: string }
+
+/** A request written to `Nod/Solicitudes.md`. Anduril knows it asked, not whether Nod did it. */
+export type SummaryAsk = SummaryAskWhat & { id: string; at: string }
 
 /** The vault Nod writes to after the call, also when it failed. */
 export interface NodResult extends ActionResult {
@@ -247,6 +275,8 @@ export interface AndurilApi {
   setNodRepo(url: string | null): Promise<NodResult>
   /** Syncs the vault now instead of waiting for the next poll. */
   syncNod(): Promise<NodStatus>
+  /** Asks Nod, through the vault, to mail a call's summary or turn it into tasks. */
+  askNod(input: SummaryAskInput): Promise<NodResult>
   onNodChanged(listener: (status: NodStatus) => void): () => void
   /** Writes one change with the signed-in session, then syncs. */
   sharedAction(action: SharedAction): Promise<SharedActionResult>
@@ -285,6 +315,7 @@ export const IPC = {
   getNod: 'anduril:get-nod',
   setNodRepo: 'anduril:set-nod-repo',
   syncNod: 'anduril:sync-nod',
+  askNod: 'anduril:ask-nod',
   nodChanged: 'anduril:nod-changed',
   tasksChanged: 'anduril:tasks-changed',
   meetingsChanged: 'anduril:meetings-changed',

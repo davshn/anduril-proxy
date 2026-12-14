@@ -276,6 +276,19 @@ function registerTaskIpc(tasks: TaskList, edited: () => void): void {
   ipcMain.handle(IPC.deleteTask, (_e, id: unknown) => taskResult(tasks, () => change(() => tasks.remove(TaskId.parse(id)))))
 }
 
+const SummaryFile = z.string().min(1).max(300)
+const SummaryAskSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('mail'), file: SummaryFile, to: z.string().max(4000) }).strict(),
+  z
+    .object({
+      kind: z.literal('tasks'),
+      file: SummaryFile,
+      listId: z.string().max(200).optional(),
+      assignee: z.string().max(300).optional()
+    })
+    .strict()
+])
+
 function registerNodIpc(nod: NodSync): void {
   ipcMain.handle(IPC.getNod, () => nod.status())
   ipcMain.handle(IPC.setNodRepo, async (_e, url: unknown): Promise<NodResult> => {
@@ -286,6 +299,13 @@ function registerNodIpc(nod: NodSync): void {
     }
   })
   ipcMain.handle(IPC.syncNod, () => nod.refresh())
+  ipcMain.handle(IPC.askNod, async (_e, input: unknown): Promise<NodResult> => {
+    try {
+      return { ok: true, status: await nod.askNod(SummaryAskSchema.parse(input)) }
+    } catch (error) {
+      return { ...failure(error), status: nod.status() }
+    }
+  })
 }
 
 const MeetSettingsSchema = z
