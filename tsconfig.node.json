@@ -25,6 +25,7 @@
     "src/renderer/src/components/meetingTimes.ts",
     "src/renderer/src/components/taskGroups.ts",
     "src/renderer/src/components/sharedView.ts",
-    "src/renderer/src/components/meetBotView.ts"
+    "src/renderer/src/components/meetBotView.ts",
+    "src/renderer/src/components/summariesView.ts"
   ]
 }

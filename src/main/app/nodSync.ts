@@ -1,15 +1,19 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type {
   Meeting,
+  MeetingSummary,
   NodStatus,
   PendingTask,
   PendingTaskInput,
   SharedAction,
   SharedActionResult,
   SharedState,
+  SummaryAskInput,
+  SummaryAskWhat,
   TaskStatus
 } from '@shared/types'
+import { ASKS_FILE, SUMMARIES_FOLDER, checkAsk, latestSummaryFiles, parseAsks, renderAsks, summaryInfo } from '../domain/meetSummaries'
 import {
   MAIL_FILE,
   MEETINGS_FILE,
@@ -79,6 +83,17 @@ const COMMIT_IDENTITY = ['-c', 'user.name=Anduril', '-c', 'user.email=anduril@lo
 /** The files Anduril writes for Nod to read. */
 const WRITTEN = [TASKS_FILE, SHARED_FILE]
 const MAX_TRANSCRIPT_COPIES = 50
+/** A summary is a short text; past this it is cut. */
+const MAX_CALL_SUMMARY = 20_000
+/** The oldest requests leave the file first. */
+const MAX_ASKS = 200
+const NO_VAULT = 'El vault de Nod no está configurado.'
+
+interface QueuedAsk {
+  ask: SummaryAskWhat
+  resolve: () => void
+  reject: (error: Error) => void
+}
 
 interface QueuedTranscript {
   fileFor: (copy: number) => string
@@ -127,6 +142,7 @@ export class NodSync {
   private again: Promise<NodStatus> | null = null
   private timer: NodeJS.Timeout | null = null
   private transcripts: QueuedTranscript[] = []
+  private asks: QueuedAsk[] = []
 
   constructor(private readonly deps: NodSyncDeps) {
     this.current = { repoUrl: deps.config.load()?.repoUrl ?? null }
@@ -164,10 +180,25 @@ export class NodSync {
    * with the next sync. Resolves with the file once it is committed.
    */
   saveTranscript(fileFor: (copy: number) => string, text: string): Promise<string> {
-    if (!this.deps.config.load()) return Promise.reject(new Error('El vault de Nod no está configurado.'))
+    if (!this.deps.config.load()) return Promise.reject(new Error(NO_VAULT))
     const saved = new Promise<string>((resolve, reject) => this.transcripts.push({ fileFor, text, resolve, reject }))
     void this.refresh()
     return saved
+  }
+
+  /**
+   * Asks Nod to mail a call's summary or turn it into tasks: adds a line to `Nod/Solicitudes.md`,
+   * commits it and pushes it. Resolves with the status once the request is in the file.
+   */
+  async askNod(input: SummaryAskInput): Promise<NodStatus> {
+    if (!this.deps.config.load()) throw new Error(NO_VAULT)
+    const ask = checkAsk(input, {
+      files: (this.current.summaries ?? []).map((summary) => summary.file),
+      shared: this.deps.shared?.state().snapshot ?? null
+    })
+    const written = new Promise<void>((resolve, reject) => this.asks.push({ ask, resolve, reject }))
+    const [, status] = await Promise.all([written, this.refresh()])
+    return status
   }
 
   /** Syncs now. A call during a sync runs one more after it, so a task edited meanwhile is pushed. */
@@ -188,7 +219,7 @@ export class NodSync {
   private async sync(): Promise<NodStatus> {
     const config = this.deps.config.load()
     if (!config) {
-      this.failTranscripts(new Error('El vault de Nod no está configurado.'))
+      this.failQueued(new Error(NO_VAULT))
       if (this.current.repoUrl !== null || this.current.summary) this.deps.meetingsChanged([])
       return this.publish({ repoUrl: null })
     }
@@ -206,7 +237,7 @@ export class NodSync {
       }
     } catch (error) {
       rmSync(join(dir, '.git'), { recursive: true, force: true })
-      this.failTranscripts(new Error(`No se pudo clonar el vault: ${message(error)}`))
+      this.failQueued(new Error(`No se pudo clonar el vault: ${message(error)}`))
       return this.publish({ ...this.current, repoUrl: config.repoUrl, error: `No se pudo clonar el vault: ${message(error)}` })
     }
     try {
@@ -226,6 +257,7 @@ export class NodSync {
     }
 
     await this.writeTranscripts()
+    await this.writeAsks()
     try {
       await this.pushTasks()
     } catch (error) {
@@ -236,8 +268,27 @@ export class NodSync {
       repoUrl: config.repoUrl,
       lastSync: (this.deps.now?.() ?? new Date()).toISOString(),
       ...(summaryText !== null ? { summary: { text: summaryText.slice(0, MAX_SUMMARY), ...(updatedAt ? { updatedAt } : {}) } } : {}),
+      ...this.readSummaries(),
       ...(problems.length > 0 ? { error: problems.join(' ') } : {})
     })
+  }
+
+  /** Nod's latest call summaries and what Anduril asked of Nod about them, as the clone holds them now. */
+  private readSummaries(): Pick<NodStatus, 'summaries' | 'asks'> {
+    const folder = this.plainFile(SUMMARIES_FOLDER)
+    let names: string[] = []
+    try {
+      if (folder !== null && existsSync(folder)) names = readdirSync(folder)
+    } catch {
+      // Not a folder: Nod has no summaries here.
+    }
+    const summaries = latestSummaryFiles(names).flatMap((file): MeetingSummary[] => {
+      const info = summaryInfo(file)
+      const text = this.read(`${SUMMARIES_FOLDER}/${file}`)
+      return info === null || text === null ? [] : [{ file, ...info, text: text.slice(0, MAX_CALL_SUMMARY) }]
+    })
+    const asks = parseAsks(this.read(ASKS_FILE) ?? '')
+    return { ...(summaries.length > 0 ? { summaries } : {}), ...(asks.length > 0 ? { asks } : {}) }
   }
 
   private publishMeetings(): void {
@@ -280,8 +331,33 @@ export class NodSync {
     }
   }
 
-  private failTranscripts(error: Error): void {
+  /** Adds the queued requests to `Nod/Solicitudes.md` and commits it; the push that follows sends it. */
+  private async writeAsks(): Promise<void> {
+    const queued = this.asks.splice(0)
+    if (queued.length === 0) return
+    const { git, dir } = this.deps
+    try {
+      const at = this.deps.now?.() ?? new Date()
+      const asks = parseAsks(this.read(ASKS_FILE) ?? '')
+      const used = new Set(asks.map((ask) => ask.id))
+      for (const { ask } of queued) {
+        let id = ''
+        for (let n = asks.length + 1; !id || used.has(id); n++) id = `s-${at.getTime().toString(36)}-${n}`
+        used.add(id)
+        asks.push({ ...ask, id, at: at.toISOString() })
+      }
+      this.write(ASKS_FILE, renderAsks(asks.slice(-MAX_ASKS)))
+      await git(['add', '--', ASKS_FILE], dir)
+      await git([...COMMIT_IDENTITY, 'commit', '-m', 'Add a request for Nod', '--', ASKS_FILE], dir)
+      for (const item of queued) item.resolve()
+    } catch (error) {
+      for (const item of queued) item.reject(error instanceof Error ? error : new Error(String(error)))
+    }
+  }
+
+  private failQueued(error: Error): void {
     for (const item of this.transcripts.splice(0)) item.reject(error)
+    for (const item of this.asks.splice(0)) item.reject(error)
   }
 
   private read(file: string): string | null {

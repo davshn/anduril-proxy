@@ -4,12 +4,13 @@ import { AndurilPet, Water, petPose } from './components/AndurilPet'
 import { Meetings } from './components/Meetings'
 import { NodSummary } from './components/NodSummary'
 import { Setup } from './components/Setup'
+import { Summaries } from './components/Summaries'
 import { Tasks } from './components/Tasks'
 import { SharedTasks } from './components/SharedTasks'
 import { assignedToMe } from './components/sharedView'
 import { useDayNightTheme } from './theme'
 
-type Tab = 'mail' | 'meetings' | 'tasks' | 'setup'
+type Tab = 'mail' | 'meetings' | 'summaries' | 'tasks' | 'setup'
 
 export function App(): React.JSX.Element {
   useDayNightTheme()
@@ -90,6 +91,9 @@ export function App(): React.JSX.Element {
           <button type="button" className="tab" aria-pressed={tab === 'meetings'} onClick={() => setTab('meetings')}>
             Reuniones
           </button>
+          <button type="button" className="tab" aria-pressed={tab === 'summaries'} onClick={() => setTab('summaries')}>
+            Resúmenes
+          </button>
           <button type="button" className="tab" aria-pressed={tab === 'tasks'} onClick={() => setTab('tasks')}>
             Pendientes{pendingTasks > 0 ? ` ${pendingTasks}` : ''}
           </button>
@@ -130,6 +134,7 @@ export function App(): React.JSX.Element {
       <section className="panel__body">
         {tab === 'setup' && <Setup />}
         {tab === 'meetings' && <Meetings meetings={meetings} />}
+        {tab === 'summaries' && <Summaries status={nod} shared={shared.snapshot} onStatus={setNod} onOpenSetup={() => setTab('setup')} />}
         {tab === 'tasks' && (
           <>
             <div className="scope" role="group" aria-label="Qué pendientes ver">
