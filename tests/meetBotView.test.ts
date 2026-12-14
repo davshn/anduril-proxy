@@ -12,10 +12,10 @@ const meeting: Meeting = {
 }
 
 describe('canSendBot', () => {
-  it('offers the bot for a Google Meet call until fifteen minutes after it ends', () => {
+  it('offers the bot for a Google Meet call until three hours after it ends', () => {
     expect(canSendBot(meeting, new Date('2026-12-13T13:00:00Z'))).toBe(true)
-    expect(canSendBot(meeting, new Date('2026-12-13T15:14:59Z'))).toBe(true)
-    expect(canSendBot(meeting, new Date('2026-12-13T15:15:00Z'))).toBe(false)
+    expect(canSendBot(meeting, new Date('2026-12-13T17:59:59Z'))).toBe(true)
+    expect(canSendBot(meeting, new Date('2026-12-13T18:00:00Z'))).toBe(false)
   })
 
   it('does not offer it for other links or none', () => {
