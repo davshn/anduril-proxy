@@ -5,7 +5,8 @@ import { meetCode, meetUrl, renderTranscript, transcriptFile, type TranscriptChu
 /** Each recorded piece of audio covers this long. */
 export const CHUNK_MS = 30_000
 const ALONE_MS = 2 * 60_000
-const AFTER_END_MS = 15 * 60_000
+/** A call that runs over keeps the bot while other people are in it, up to this long after its end. */
+const AFTER_END_MS = 3 * 60 * 60_000
 const LOBBY_MS = 10 * 60_000
 
 /** What the call window reports while the bot is in a call. */

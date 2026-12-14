@@ -50,13 +50,13 @@ The **Reuniones** (meetings) tab lists the meetings Nod writes to `Nod/Reuniones
 
 ### Meeting bot
 
-A meeting with a Google Meet link has a **Mandar a Anduril** (send Anduril) button until 15 minutes after it ends. Anduril never joins a call on its own: only that button sends it. Anduril opens the call in a muted window of its own, joins with the name set in Ajustes (as a guest, or with the bot's own Google account when you signed it in) and asks to be let in. Once someone admits it, it records the call's sound in 30-second pieces and sends each one to [Groq](https://groq.com/)'s Whisper (`whisper-large-v3-turbo`, in Spanish) to turn it into text.
+A meeting with a Google Meet link has a **Mandar a Anduril** (send Anduril) button until 3 hours after it ends. Anduril never joins a call on its own: only that button sends it. Anduril opens the call in a muted window of its own, joins with the name set in Ajustes (as a guest, or with the bot's own Google account when you signed it in) and asks to be let in. Once someone admits it, it records the call's sound in 30-second pieces and sends each one to [Groq](https://groq.com/)'s Whisper (`whisper-large-v3-turbo`, in Spanish) to turn it into text.
 
 Anduril is in one call at a time. The line above the meetings shows what it is doing: entering, waiting to be admitted, recording or writing the transcript, then how the call went. It leaves when:
 
 - the call ends, or someone removes it;
 - it has been alone in the call for 2 minutes;
-- 15 minutes have passed since the meeting's end;
+- 3 hours have passed since the meeting's end (a call that runs over keeps it until then, while other people are in it);
 - you press **Sacar a Anduril** (take Anduril out);
 - nobody admits it within 10 minutes (it writes nothing then);
 - you quit Anduril, which waits up to a minute for it to leave and save.

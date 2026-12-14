@@ -1,8 +1,8 @@
 import type { Meeting, MeetBotStatus } from '@shared/types'
 
 const MEET_LINK = /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\/|\?|$)/i
-/** The bot can still be sent this long after a meeting's end: calls run over. */
-const AFTER_END_MS = 15 * 60_000
+/** The bot can still be sent this long after a meeting's end, as long as it would stay in a call that runs over. */
+const AFTER_END_MS = 3 * 60 * 60_000
 
 export function canSendBot(meeting: Meeting, now: Date): boolean {
   if (!meeting.link || !MEET_LINK.test(meeting.link)) return false
